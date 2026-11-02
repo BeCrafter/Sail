@@ -75,9 +75,21 @@
       connectionOk: "已连接", connectionLost: "连接异常", sortName: "名称", sortSize: "大小", sortTime: "时间",
       path: "路径", itemsCount: "共 {n} 项", selectHint: "右键或点 ⋯ 打开操作菜单",
       selectHintTouch: "点 ⋯ 打开操作菜单", detailEmpty: "选择一个文件,在这里查看详情",
+      selectionSummary: "{files} 个文件,{folders} 个文件夹", selectionSize: "合计 {size}",
       markdown: "Markdown", csv: "表格", table: "表格", code: "代码", htmlPreview: "网页预览",
       folder: "文件夹", file: "文件", settings: "设置", language: "English",
       dropDisabled: "上传中,请稍候",
+      selectedN: "已选 {n}", move: "移动", moveTo: "移动到", moveHere: "移到此处", movingTo: "移动到 {dest}",
+      dropInto: "移入此文件夹", dropIntoN: "将 {n} 项移入此文件夹", dropRelease: "松开即可移入",
+      moving: "搬迁中", currentDir: "当前目录", cannotMoveInto: "不能移入自身",
+      queued: "排队", done: "完成", failed: "失败", cancelled: "已取消",
+      uploadFolder: "上传文件夹", folderDropUnsupported: "这个浏览器不能读取拖入的文件夹,请用「上传文件夹」",
+      confirmDelN: "确定删除这 {n} 项",
+      copyCode: "复制",
+      zoomDiagram: "放大图表",
+      diagramFailed: "图表无法渲染",
+      diagramRendering: "正在绘制图表…",
+      calloutNote: "说明", calloutTip: "提示", calloutImportant: "重要", calloutWarning: "警告", calloutCaution: "注意",
     },
     en: {
       appTitle: "Sail Media",
@@ -133,9 +145,21 @@
       connectionOk: "Connected", connectionLost: "Connection problem", sortName: "Name", sortSize: "Size", sortTime: "Time",
       path: "Path", itemsCount: "{n} items", selectHint: "Right-click or press ⋯ for actions",
       selectHintTouch: "Tap ⋯ for actions", detailEmpty: "Select a file to see its details here",
+      selectionSummary: "{files} files, {folders} folders", selectionSize: "{size} total",
       markdown: "Markdown", csv: "Spreadsheet", table: "Table", code: "Code", htmlPreview: "HTML preview",
       folder: "Folder", file: "File", settings: "Settings", language: "中文",
       dropDisabled: "Upload in progress, please wait",
+      selectedN: "{n} selected", move: "Move", moveTo: "Move to", moveHere: "Move here", movingTo: "Move to {dest}",
+      dropInto: "Move into this folder", dropIntoN: "Move {n} items into this folder", dropRelease: "Release to move",
+      moving: "Moving", currentDir: "Current folder", cannotMoveInto: "Can't move into itself",
+      queued: "Queued", done: "Done", failed: "Failed", cancelled: "Cancelled",
+      uploadFolder: "Upload folder", folderDropUnsupported: "This browser can't read a dropped folder. Use Upload folder instead.",
+      confirmDelN: "Delete these {n} items",
+      copyCode: "Copy",
+      zoomDiagram: "Zoom diagram",
+      diagramFailed: "Couldn't draw this diagram",
+      diagramRendering: "Drawing diagram…",
+      calloutNote: "Note", calloutTip: "Tip", calloutImportant: "Important", calloutWarning: "Warning", calloutCaution: "Caution",
     },
   };
 
@@ -156,6 +180,8 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+    move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M5 12h9M5 17h6"/><path d="m15 15 4 2-4 2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21V12h6v9"/></svg>',
@@ -349,6 +375,39 @@
     return "/api/raw" + String(p || "/").split("/").map(encodeURIComponent).join("/");
   }
 
+  // Markdown 里的相对图片/链接,按文件所在目录解析到 /api/raw。
+  // `..` 不能走出用户空间的根;解码后的 `..` 同样算穿越。
+  function resolveMarkdownDest(dir, dest) {
+    if (!dir) return null;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(dest) || dest.startsWith("//")) return null;
+    const rel = String(dest || "").split("#")[0].split("?")[0];
+    if (!rel) return null;
+    let base = dir.startsWith("/") ? dir : "/" + dir;
+    if (!base.endsWith("/")) base += "/";
+    const combined = rel.startsWith("/") ? rel : base + rel;
+    const parts = [];
+    for (const seg of combined.split("/")) {
+      if (seg === "" || seg === ".") continue;
+      let dec;
+      try { dec = decodeURIComponent(seg); } catch (e) { return null; }
+      if (dec === "" || dec === ".") continue;
+      if (dec === "..") {
+        if (!parts.length) return null;
+        parts.pop();
+        continue;
+      }
+      if (dec.includes("/") || dec.includes("\\") || dec.includes("\0")) return null;
+      parts.push(dec);
+    }
+    if (!parts.length) return null;
+    return rawURL("/" + parts.join("/"));
+  }
+
+  function markdownResolveURL(filePath) {
+    const dir = filePath ? String(filePath).replace(/[^/]*$/, "") : "";
+    return (dest) => resolveMarkdownDest(dir, dest);
+  }
+
   // joinKey 用于「当前目录 + 新名字」;目录保持结尾斜杠。
   function joinKey(dir, name) {
     return (dir.endsWith("/") ? dir : dir + "/") + name;
@@ -401,6 +460,9 @@
     utif: { src: "/lib/UTIF.js", global: "UTIF", deps: ["pako"] },
     agpsd: { src: "/lib/ag-psd.bundle.js", global: "agPsd" },
     heic: { src: "/lib/heic2any.min.js", global: "heic2any" },
+    // 只在 Markdown 里真有 ```mermaid 时才加载。mermaid 约 5 MB,DOMPurify 是它的第二道净化。
+    dompurify: { src: "/lib/purify.min.js", global: "DOMPurify" },
+    mermaid: { src: "/lib/mermaid.min.js", global: "mermaid" },
   };
   const libCache = new Map();
   function loadLib(name) {
@@ -471,42 +533,188 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  // 极简 Markdown 渲染:标题/列表/代码块/引用/链接/强调。
-  // 不引入第三方库,也不把原始 HTML 直接塞进页面(先整体转义)。
-  function renderMarkdown(src) {
-    const lines = escapeHTML(src).split("\n");
-    const out = [];
-    let inCode = false, inList = false;
-    const inline = (s) => s
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    const flushList = () => { if (inList) { out.push("</ul>"); inList = false; } };
-    for (const raw of lines) {
-      if (raw.startsWith("```")) {
-        flushList();
-        out.push(inCode ? "</code></pre>" : '<pre class="md-code"><code>');
-        inCode = !inCode;
-        continue;
-      }
-      if (inCode) { out.push(raw); continue; }
-      const line = raw;
-      if (/^\s*$/.test(line)) { flushList(); continue; }
-      const h = line.match(/^(#{1,6})\s+(.*)$/);
-      if (h) { flushList(); const lv = h[1].length; out.push("<h" + lv + ">" + inline(h[2]) + "</h" + lv + ">"); continue; }
-      if (/^\s*[-*+]\s+/.test(line)) {
-        if (!inList) { out.push("<ul>"); inList = true; }
-        out.push("<li>" + inline(line.replace(/^\s*[-*+]\s+/, "")) + "</li>");
-        continue;
-      }
-      if (/^>\s?/.test(line)) { flushList(); out.push("<blockquote>" + inline(line.replace(/^>\s?/, "")) + "</blockquote>"); continue; }
-      flushList();
-      out.push("<p>" + inline(line) + "</p>");
+  // Markdown 预览在 markdown.js。这里只是兜底:脚本没载上时仍把原文转义显示,
+  // 不会把原始 HTML 直接塞进页面。
+  function renderMarkdown(src, opts) {
+    if (!window.sailMarkdown) return '<pre class="md-code"><code>' + escapeHTML(src) + "</code></pre>";
+    return window.sailMarkdown.render(src, opts || {});
+  }
+
+  function mermaidLabels(t) {
+    return {
+      note: t.calloutNote, tip: t.calloutTip, important: t.calloutImportant,
+      warning: t.calloutWarning, caution: t.calloutCaution,
+      copy: t.copyCode, zoom: t.zoomDiagram, close: t.close,
+      diagramFailed: t.diagramFailed, rendering: t.diagramRendering,
+    };
+  }
+
+  let mermaidSeq = 0;
+  let mermaidThemeKey = "";
+  let hydrateGen = 0;
+
+  function cssToken(name, fallback) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function mermaidThemeVariables(mode) {
+    const dark = mode === "dark";
+    const page = cssToken("--surface-page", dark ? "#0b0d11" : "#ffffff");
+    const panel = cssToken("--surface-panel", dark ? "#12151a" : "#f7f7f8");
+    const text = cssToken("--fg", dark ? "#e9ecf1" : "#1b222e");
+    const muted = cssToken("--fg-dim", text);
+    const line = cssToken("--line-strong", "#888");
+    const accent = cssToken("--accent", "#0e8a72");
+    const accent2 = cssToken("--accent-2", accent);
+    const nodeBg = cssToken("--accent-soft", panel);
+    const font = cssToken("--font", "sans-serif");
+    const blue = cssToken("--hl-title", "#2456c6");
+    const green = cssToken("--ok", "#178a52");
+    const orange = cssToken("--warn", "#9a6b10");
+    const cyan = cssToken("--hl-builtin", "#0e7490");
+    const red = cssToken("--danger", "#d64550");
+    const yellow = cssToken("--hl-number", "#9a6b10");
+    return {
+      darkMode: dark,
+      background: page,
+      fontFamily: font,
+      fontSize: "13px",
+      primaryColor: nodeBg,
+      primaryTextColor: text,
+      primaryBorderColor: accent,
+      secondaryColor: panel,
+      tertiaryColor: panel,
+      mainBkg: nodeBg,
+      nodeBorder: accent,
+      nodeTextColor: text,
+      lineColor: muted,
+      textColor: text,
+      titleColor: text,
+      edgeLabelBackground: page,
+      clusterBkg: panel,
+      clusterBorder: line,
+      actorBkg: panel,
+      actorBorder: line,
+      actorTextColor: text,
+      actorLineColor: line,
+      signalColor: text,
+      signalTextColor: muted,
+      labelBoxBkgColor: panel,
+      labelBoxBorderColor: line,
+      labelTextColor: text,
+      loopTextColor: text,
+      noteBkgColor: panel,
+      noteBorderColor: orange,
+      noteTextColor: text,
+      activationBkgColor: nodeBg,
+      activationBorderColor: accent,
+      sequenceNumberColor: page,
+      classText: text,
+      labelBackgroundColor: panel,
+      pie1: accent, pie2: blue, pie3: green, pie4: orange,
+      pie5: cyan, pie6: red, pie7: yellow, pie8: accent2,
+      pieTitleTextColor: text,
+      pieSectionTextColor: page,
+      pieLegendTextColor: text,
+      pieStrokeColor: page,
+      pieOuterStrokeColor: line,
+      cScale0: accent, cScale1: blue, cScale2: green, cScale3: orange,
+      cScale4: cyan, cScale5: yellow, cScale6: red, cScale7: accent2,
+      cScale8: accent, cScale9: blue, cScale10: green, cScale11: orange,
+    };
+  }
+
+  function tidyMermaidError(err) {
+    const raw = err && err.message ? err.message : String(err || "");
+    const line = raw.split("\n").find((l) => l.trim() !== "") || raw;
+    return line.length > 300 ? line.slice(0, 300) + "…" : line;
+  }
+
+  function showMermaidError(el, err) {
+    el.classList.add("is-error");
+    el.dataset.pending = "0";
+    const msg = el.querySelector(".md-mermaid-error-msg");
+    if (msg) msg.textContent = tidyMermaidError(err);
+    const canvas = el.querySelector(".md-mermaid-canvas");
+    if (canvas) canvas.replaceChildren();
+  }
+
+  function watchMarkdownImages(root) {
+    root.querySelectorAll("img.md-img").forEach((img) => {
+      if (img.dataset.watched) return;
+      img.dataset.watched = "1";
+      img.addEventListener("error", () => {
+        const chip = document.createElement("span");
+        chip.className = "md-img-chip";
+        chip.textContent = img.alt || img.getAttribute("src") || "";
+        const box = img.closest(".md-media-box");
+        (box || img).replaceWith(chip);
+      }, { once: true });
+    });
+  }
+
+  async function hydrateMarkdown(root) {
+    if (!root) return;
+    const gen = ++hydrateGen;
+    watchMarkdownImages(root);
+    const blocks = [...root.querySelectorAll(".md-mermaid")];
+    if (!blocks.length) return;
+    let mermaid, purify;
+    try {
+      [mermaid, purify] = await Promise.all([loadLib("mermaid"), loadLib("dompurify")]);
+    } catch (e) {
+      if (gen !== hydrateGen) return;
+      for (const el of blocks) showMermaidError(el, e);
+      return;
     }
-    flushList();
-    if (inCode) out.push("</code></pre>");
-    return out.join("\n");
+    if (gen !== hydrateGen || !root.isConnected) return;
+    const mode = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    const accent = cssToken("--accent", "");
+    const key = mode + ":" + accent;
+    if (key !== mermaidThemeKey) {
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: "base",
+        themeVariables: mermaidThemeVariables(mode),
+        suppressErrorRendering: true,
+        htmlLabels: false,
+        maxTextSize: 200000,
+        maxEdges: 800,
+        flowchart: { useMaxWidth: true, curve: "basis" },
+        sequence: { useMaxWidth: true },
+        gantt: { useMaxWidth: true },
+        mindmap: { useMaxWidth: true },
+      });
+      mermaidThemeKey = key;
+    }
+    for (const el of blocks) {
+      if (!el.isConnected) continue;
+      if (el.dataset.themeKey === key && el.dataset.pending === "0" && !el.classList.contains("is-error")) continue;
+      const code = ((el.querySelector(".md-mermaid-src") || {}).textContent || "").trim();
+      if (!code) continue;
+      try {
+        const rendered = await mermaid.render("mmd-" + (++mermaidSeq), code);
+        if (gen !== hydrateGen || !el.isConnected) return;
+        const clean = purify.sanitize(rendered.svg, {
+          USE_PROFILES: { svg: true, svgFilters: true },
+          ADD_TAGS: ["style"],
+          FORBID_TAGS: ["script", "iframe", "object", "embed", "audio", "video", "link", "meta", "base", "form"],
+          FORBID_ATTR: ["srcset", "formaction", "ping"],
+          ALLOW_DATA_ATTR: false,
+        });
+        const canvas = el.querySelector(".md-mermaid-canvas");
+        if (canvas) canvas.innerHTML = clean;
+        el.classList.remove("is-error");
+        el.dataset.pending = "0";
+        el.dataset.themeKey = key;
+      } catch (err) {
+        if (gen !== hydrateGen || !el.isConnected) return;
+        showMermaidError(el, err);
+        el.dataset.themeKey = key;
+      }
+    }
   }
 
   // ---------------- 主应用 ----------------
@@ -567,23 +775,30 @@
 
     <div class="main">
       <div class="main-toolbar">
-        <button class="tb-ico" :disabled="atRoot" :title="atRoot ? tt.home : tt.up" @click="goUp" v-html="atRoot ? icons.home : icons.up"></button>
+        <button type="button" class="tb-ico" :class="{ 'drop-target': !!parentPath && dropHover === parentPath }" :disabled="atRoot" :title="atRoot ? tt.home : tt.up" @click="goUp"
+                @dragover="onCrumbOver($event, parentPath)" @dragleave="onCrumbLeave" @drop="onCrumbDrop($event, parentPath)">
+          <span v-html="atRoot ? icons.home : icons.up"></span>
+        </button>
         <button class="btn ico only-narrow" :title="tt.menu" @click="drawer = !drawer" v-html="icons.menu"></button>
 
         <div class="crumb" v-if="!crumbCompact">
-          <span class="seg root" :title="tt.home" @click="go('/')">
+          <span class="seg root" :class="{ 'drop-target': dropHover === '/' }" :title="tt.home" @click="go('/')"
+                @dragover="onCrumbOver($event, '/')" @dragleave="onCrumbLeave" @drop="onCrumbDrop($event, '/')">
             <span v-html="icons.home"></span><span>{{ rootLabel }}</span>
           </span>
           <template v-for="(c, i) in crumbs" :key="c.path">
             <span class="sep">/</span>
-            <span class="seg" :title="c.path" @click="go(c.path)">{{ c.name }}</span>
+            <span class="seg" :class="{ 'drop-target': dropHover === c.path }" :title="c.path" @click="go(c.path)"
+                  @dragover="onCrumbOver($event, c.path)" @dragleave="onCrumbLeave" @drop="onCrumbDrop($event, c.path)">{{ c.name }}</span>
           </template>
         </div>
         <div class="crumb" v-else>
-          <span class="seg root" :title="path" @click="atRoot ? null : goUp()">
+          <span class="seg root" :class="{ 'drop-target': !!parentPath && dropHover === parentPath }" :title="path" @click="atRoot ? null : goUp()"
+                @dragover="onCrumbOver($event, parentPath)" @dragleave="onCrumbLeave" @drop="onCrumbDrop($event, parentPath)">
             <span v-html="atRoot ? icons.home : icons.folderOpen"></span><span>{{ currentLabel }}</span>
           </span>
         </div>
+        <span class="crumb-tip" v-if="crumbDropLabel">{{ crumbDropLabel }}</span>
         <span class="obj-count">{{ tt.itemsCount.replace('{n}', filtered.length) }}</span>
 
         <label class="search" :class="{ open: searchOpen }">
@@ -593,8 +808,15 @@
           <button class="clear" v-if="search" @click.prevent="search = ''" v-html="icons.close"></button>
         </label>
 
+        <div class="selbar" v-if="selection.length && winW <= 1100">
+          <span class="count">{{ tt.selectedN.replace('{n}', selection.length) }}</span>
+          <button class="btn tb-btn" @click="openMove(selection)"><span v-html="icons.move"></span>{{ tt.move }}</button>
+          <button class="btn tb-btn" @click="deleteSelection"><span v-html="icons.trash"></span>{{ tt.del }}</button>
+          <button class="btn tb-btn" @click="clearSelection"><span v-html="icons.close"></span>{{ tt.cancel }}</button>
+        </div>
         <button class="btn tb-btn" @click="askMkdir"><span v-html="icons.plus"></span>{{ tt.newFolder }}</button>
         <button class="btn primary tb-btn" @click="pickFiles"><span v-html="icons.upload"></span>{{ tt.upload }}</button>
+        <button class="tb-ico" :title="tt.uploadFolder" @click="pickFolder" v-html="icons.folder"></button>
         <div class="seg-toggle">
           <button class="seg-btn" :class="{ on: !listMode }" :title="tt.grid" @click="setListMode(false)" v-html="icons.grid"></button>
           <button class="seg-btn" :class="{ on: listMode }" :title="tt.list" @click="setListMode(true)" v-html="icons.list"></button>
@@ -606,9 +828,7 @@
         <button class="tb-ico" :title="themeTitle" @click="toggleTheme" v-html="theme === 'dark' ? icons.sun : icons.moon"></button>
       </div>
 
-      <div class="content" :class="{ 'drag-over': dragOver }"
-           @dragover.prevent="onDragOver" @dragenter.prevent="onDragOver"
-           @dragleave="onDragLeave" @drop.prevent="onDrop">
+      <div class="content" :class="{ 'drag-over': dragOver }">
         <div v-if="loading" class="empty-box">
           <div class="empty-ico"><div class="spin"></div></div>
           <div class="empty-title">{{ tt.loading }}</div>
@@ -630,13 +850,17 @@
         </div>
 
         <div v-else-if="!listMode" class="grid">
-          <div v-for="it in filtered" :key="it.path" class="card"
-               :class="{ sel: selected && selected.path === it.path }" tabindex="0"
-               @click="onCardClick(it)" @dblclick="open(it)" @contextmenu.prevent="openMenu($event, it)"
-               @pointerdown="onPressStart($event, it)" @pointerup="cancelPress" @pointercancel="cancelPress"
-               @pointerleave="cancelPress" @pointermove="cancelPress"
-               @keydown.enter.prevent="open(it)" @keydown.space.prevent="select(it)">
-            <div class="thumb" :class="thumbClass(it)" @click="it.dir && open(it)">
+          <div v-for="it in filtered" :key="it.path" class="card" :data-path="it.path"
+               :class="{ sel: isSelected(it), 'drop-target': dropHover === it.path, dragging: draggingPaths.indexOf(it.path) >= 0 }"
+               tabindex="0" :draggable="!coarse && selection.length < 2"
+               @click="onCardClick($event, it)" @dblclick="open(it)" @contextmenu.prevent="openMenu($event, it)"
+               @pointerdown="onPressStart($event, it)" @pointerup="onCardPointerUp" @pointercancel="onCardPointerUp"
+               @keydown.enter.prevent="open(it)" @keydown.space.prevent="select(it)"
+               @dragstart="onItemDragStart($event, it)" @dragend="onItemDragEnd"
+               @dragover="onItemDragOver($event, it)" @dragleave="onItemDragLeave($event, it)" @drop="onItemDrop($event, it)">
+            <div class="thumb" :class="thumbClass(it)">
+              <button v-if="coarse" type="button" class="check" :class="{ on: isSelected(it), quiet: selection.length > 1 && isSelected(it) }" @click.stop="toggleSelect(it)" @dblclick.stop
+                      v-html="isSelected(it) ? icons.check : ''"></button>
               <span class="thumb-ico" v-if="it.dir" v-html="icons.folder"></span>
               <template v-else>
                 <span class="thumb-ico" v-if="!it._thumb || !it._thumbLoaded || it._thumbFailed" v-html="iconFor(it)"></span>
@@ -645,9 +869,11 @@
                      @load="it._thumbLoaded = true" @error="it._thumbFailed = true" />
               </template>
               <span class="badge" v-if="badgeOf(it)">{{ badgeOf(it) }}</span>
-              <div class="card-overlay" @click.stop="onCardClick(it)" @dblclick.stop="open(it)">
+              <div class="drop-tip" v-if="dropHover === it.path"><span class="t">{{ dropTip(it) }}</span><span class="s">{{ tt.dropRelease }}</span></div>
+              <div class="card-overlay" @click.stop="onCardClick($event, it)" @dblclick.stop="open(it)">
                 <button class="card-act-btn" :title="it.dir ? tt.open : tt.preview" @click.stop="open(it)"
                         v-html="it.dir ? icons.folderOpen : icons.eye"></button>
+                <button class="card-act-btn" :title="tt.move" @click.stop="moveOne(it)" v-html="icons.move"></button>
                 <button class="card-act-btn" :title="tt.rename" @click.stop="renameEntry(it)" v-html="icons.edit"></button>
                 <button class="card-act-btn" v-if="!it.dir" :title="tt.download" @click.stop="downloadEntry(it)" v-html="icons.download"></button>
                 <button class="card-act-btn danger" :title="tt.del" @click.stop="deleteEntry(it)" v-html="icons.trash"></button>
@@ -665,12 +891,16 @@
         </div>
 
         <div v-else class="listview">
-          <div v-for="it in filtered" :key="it.path" class="list-row"
-               :class="{ sel: selected && selected.path === it.path }" tabindex="0"
-               @click="onCardClick(it)" @dblclick="open(it)" @contextmenu.prevent="openMenu($event, it)"
-               @pointerdown="onPressStart($event, it)" @pointerup="cancelPress" @pointercancel="cancelPress"
-               @pointerleave="cancelPress" @pointermove="cancelPress"
-               @keydown.enter.prevent="open(it)">
+          <div v-for="it in filtered" :key="it.path" class="list-row" :data-path="it.path"
+               :class="{ sel: isSelected(it), 'drop-target': dropHover === it.path, dragging: draggingPaths.indexOf(it.path) >= 0 }"
+               tabindex="0" :draggable="!coarse && selection.length < 2"
+               @click="onCardClick($event, it)" @dblclick="open(it)" @contextmenu.prevent="openMenu($event, it)"
+               @pointerdown="onPressStart($event, it)" @pointerup="onCardPointerUp" @pointercancel="onCardPointerUp"
+               @keydown.enter.prevent="open(it)"
+               @dragstart="onItemDragStart($event, it)" @dragend="onItemDragEnd"
+               @dragover="onItemDragOver($event, it)" @dragleave="onItemDragLeave($event, it)" @drop="onItemDrop($event, it)">
+            <button v-if="coarse" type="button" class="check" :class="{ on: isSelected(it), quiet: selection.length > 1 && isSelected(it) }" @click.stop="toggleSelect(it)" @dblclick.stop
+                    v-html="isSelected(it) ? icons.check : ''"></button>
             <div class="ic" :class="thumbClass(it)">
               <template v-if="it.dir"><span v-html="icons.folder"></span></template>
               <template v-else>
@@ -681,11 +911,13 @@
               </template>
             </div>
             <div class="nm" :title="it.name">{{ it.name }}</div>
+            <div class="drop-tip" v-if="dropHover === it.path"><span class="t">{{ dropTip(it) }}</span><span class="s">{{ tt.dropRelease }}</span></div>
             <div class="sz">{{ it.dir ? '—' : fmtSize(it.size) }}</div>
             <div class="tm">{{ fmtTime(it.mtime) }}</div>
             <div class="row-actions">
               <button class="row-act-btn" :title="it.dir ? tt.open : tt.preview" @click.stop="open(it)"
                       v-html="it.dir ? icons.folderOpen : icons.eye"></button>
+              <button class="row-act-btn" :title="tt.move" @click.stop="moveOne(it)" v-html="icons.move"></button>
               <button class="row-act-btn" :title="tt.rename" @click.stop="renameEntry(it)" v-html="icons.edit"></button>
               <button class="row-act-btn" v-if="!it.dir" :title="tt.download" @click.stop="downloadEntry(it)" v-html="icons.download"></button>
               <button class="row-act-btn danger" :title="tt.del" @click.stop="deleteEntry(it)" v-html="icons.trash"></button>
@@ -700,6 +932,28 @@
             <div class="t">{{ tt.dragHint }}</div>
             <div class="s">{{ path }}</div>
           </div>
+        </div>
+      </div>
+
+      <div class="dock" v-if="jobs.length" tabindex="0">
+        <div class="dock-pop">
+          <div class="dock-rows">
+            <div class="xfer" v-for="j in jobs" :key="j.id" :class="xferClass(j)">
+              <span class="ic" v-html="j.dir ? icons.folder : icons.file"></span>
+              <span class="nm" :title="j.error || j.name">{{ j.name }}</span>
+              <span class="meta">{{ j.kind === 'move' ? '—' : fmtSizeInt(j.size) }}</span>
+              <span class="st" :class="jobStateClass(j)">{{ jobStateText(j) }}</span>
+              <button type="button" class="dock-x" v-if="canCancelJob(j)" :title="tt.cancel" @click="cancelJob(j)" v-html="icons.close"></button>
+              <span v-else></span>
+              <span class="track" v-if="j.kind === 'upload'"><i :style="{ width: jobPct(j) + '%' }"></i></span>
+            </div>
+          </div>
+        </div>
+        <div class="dock-h">
+          <span class="ttl">{{ jobTitle }}</span>
+          <span class="sum">{{ jobSummary }}</span>
+          <span class="meter"><i :style="{ width: jobMeter + '%' }"></i></span>
+          <button type="button" class="dock-x" :title="tt.close" @click="closeJobs" v-html="icons.close"></button>
         </div>
       </div>
 
@@ -724,44 +978,82 @@
       </div>
     </div>
 
-    <div class="detail-scrim" v-if="selected" @click="select(null)"></div>
-    <aside class="detail" v-if="selected" :style="winW > 1100 ? { width: detailWidth + 'px' } : null">
+    <div class="detail-scrim" v-if="selection.length && detailOpen && winW <= 1100" @click="select(null)"></div>
+    <aside class="detail" :class="{ 'detail-empty': !selection.length }" v-if="detailOpen && (selection.length || winW > 1100)" :style="winW > 1100 ? { width: detailWidth + 'px' } : null">
       <div class="detail-resizer" :title="tt.resizeSidebar" @pointerdown="startDetailResize"></div>
-      <div class="detail-preview" :class="thumbClass(selected)">
-        <span v-if="selected.dir" class="thumb-ico" v-html="icons.folder"></span>
-        <template v-else>
-          <span class="thumb-ico" v-if="!selected._thumb || !selected._thumbLoaded || selected._thumbFailed" v-html="iconFor(selected)"></span>
-          <img v-if="selected._thumb" :src="selected._thumb" :alt="selected.name"
-               :class="{ loaded: selected._thumbLoaded && !selected._thumbFailed }"
-               @load="selected._thumbLoaded = true" @error="selected._thumbFailed = true" />
-        </template>
-      </div>
-      <div class="detail-head">
-        <button class="btn ico detail-close" :title="tt.close" @click="select(null)" v-html="icons.close"></button>
-        <div class="nm" :title="selected.name">{{ selected.name }}</div>
-        <div class="kind">{{ kindLabel(selected) }}</div>
-      </div>
-      <div class="detail-body">
-        <div class="kv" v-if="!selected.dir"><span class="k">{{ tt.size }}</span><span class="v">{{ fmtSize(selected.size) }}</span></div>
-        <div class="kv"><span class="k">{{ tt.modified }}</span><span class="v">{{ fmtTime(selected.mtime) || '—' }}</span></div>
-        <div class="kv"><span class="k">{{ tt.path }}</span><span class="v mono">{{ selected.path }}</span></div>
-        <div class="kv" v-if="selected.contentType"><span class="k">Content-Type</span><span class="v mono">{{ selected.contentType }}</span></div>
-        <div class="link-row" v-if="!selected.dir && canLink" @click="copyLink(selected)">
-          <span v-html="icons.link"></span><span class="txt">{{ tt.publicLink }}</span>
+      <template v-if="selected">
+        <div class="detail-preview" :class="thumbClass(selected)">
+          <span v-if="selected.dir" class="thumb-ico" v-html="icons.folder"></span>
+          <template v-else>
+            <span class="thumb-ico" v-if="!selected._thumb || !selected._thumbLoaded || selected._thumbFailed" v-html="iconFor(selected)"></span>
+            <img v-if="selected._thumb" :src="selected._thumb" :alt="selected.name"
+                 :class="{ loaded: selected._thumbLoaded && !selected._thumbFailed }"
+                 @load="selected._thumbLoaded = true" @error="selected._thumbFailed = true" />
+          </template>
         </div>
-        <div class="side-note" v-else-if="!selected.dir">{{ coarse ? tt.selectHintTouch : tt.selectHint }}</div>
-      </div>
-      <div class="detail-footer">
-        <div class="detail-actions">
-          <button class="btn primary" @click="open(selected)">
-            <span v-html="selected.dir ? icons.folderOpen : icons.eye"></span>{{ selected.dir ? tt.open : tt.preview }}
+        <div class="detail-head">
+          <button class="btn ico detail-close" :title="tt.close" @click="select(null)" v-html="icons.close"></button>
+          <div class="nm" :title="selected.name">{{ selected.name }}</div>
+          <div class="kind">{{ kindLabel(selected) }}</div>
+        </div>
+        <div class="detail-body">
+          <div class="kv" v-if="!selected.dir"><span class="k">{{ tt.size }}</span><span class="v">{{ fmtSize(selected.size) }}</span></div>
+          <div class="kv"><span class="k">{{ tt.modified }}</span><span class="v">{{ fmtTime(selected.mtime) || '—' }}</span></div>
+          <div class="kv"><span class="k">{{ tt.path }}</span><span class="v mono">{{ selected.path }}</span></div>
+          <div class="kv" v-if="selected.contentType"><span class="k">Content-Type</span><span class="v mono">{{ selected.contentType }}</span></div>
+          <div class="link-row" v-if="!selected.dir && canLink" @click="copyLink(selected)">
+            <span v-html="icons.link"></span><span class="txt">{{ tt.publicLink }}</span>
+          </div>
+          <div class="side-note" v-else-if="!selected.dir">{{ coarse ? tt.selectHintTouch : tt.selectHint }}</div>
+        </div>
+        <div class="detail-footer">
+          <div class="detail-actions">
+            <button class="btn primary" @click="open(selected)">
+              <span v-html="selected.dir ? icons.folderOpen : icons.eye"></span>{{ selected.dir ? tt.open : tt.preview }}
+            </button>
+            <button class="btn" v-if="!selected.dir" :title="tt.download" @click="downloadEntry(selected)" v-html="icons.download"></button>
+            <button class="btn" :title="tt.move" @click="moveOne(selected)" v-html="icons.move"></button>
+            <button class="btn" :title="tt.rename" @click="renameEntry(selected)" v-html="icons.edit"></button>
+          </div>
+          <button class="detail-danger" :title="tt.del" @click="deleteEntry(selected)">
+            <span v-html="icons.trash"></span>{{ tt.del }}
           </button>
-          <button class="btn" v-if="!selected.dir" :title="tt.download" @click="downloadEntry(selected)" v-html="icons.download"></button>
-          <button class="btn" :title="tt.rename" @click="renameEntry(selected)" v-html="icons.edit"></button>
         </div>
-        <button class="detail-danger" :title="tt.del" @click="deleteEntry(selected)">
-          <span v-html="icons.trash"></span>{{ tt.del }}
-        </button>
+      </template>
+      <template v-else-if="selection.length > 1">
+        <div class="detail-preview detail-pile">
+          <span class="pile-card" v-for="it in selectionPile" :key="it.path" :class="thumbClass(it)" v-html="it.dir ? icons.folder : iconFor(it)"></span>
+          <span class="pile-count">{{ selection.length }}</span>
+        </div>
+        <div class="detail-head">
+          <button class="btn ico detail-close" :title="tt.close" @click="select(null)" v-html="icons.close"></button>
+          <div class="nm">{{ tt.selectedN.replace('{n}', selection.length) }}</div>
+          <div class="kind">{{ selectionSummary }}</div>
+        </div>
+        <div class="detail-body">
+          <div class="sel-names">
+            <div class="sel-name" v-for="it in selectionPreview" :key="it.path" :title="it.name">
+              <span class="ic" :class="thumbClass(it)" v-html="it.dir ? icons.folder : iconFor(it)"></span>
+              <span class="txt">{{ it.name }}</span>
+            </div>
+            <div class="sel-more" v-if="selection.length > selectionPreview.length">+{{ selection.length - selectionPreview.length }}</div>
+          </div>
+          <div class="kv"><span class="k">{{ tt.size }}</span><span class="v">{{ selectionSizeLabel }}</span></div>
+        </div>
+        <div class="detail-footer">
+          <div class="detail-actions">
+            <button class="btn primary" @click="openMove(selection)">
+              <span v-html="icons.move"></span>{{ tt.move }}
+            </button>
+            <button class="btn danger" @click="deleteSelection">
+              <span v-html="icons.trash"></span>{{ tt.del }}
+            </button>
+          </div>
+        </div>
+      </template>
+      <div class="detail-placeholder" v-else>
+        <span class="ic" v-html="icons.info"></span>
+        <div>{{ tt.detailEmpty }}</div>
       </div>
     </aside>
   </div>
@@ -776,8 +1068,31 @@
       <button v-if="canLink" @click="runMenu('link')" v-html="icons.link + tt.copyLink"></button>
     </template>
     <div class="sep"></div>
+    <button @click="runMenu('move')" v-html="icons.move + tt.move"></button>
     <button @click="runMenu('rename')" v-html="icons.edit + tt.rename"></button>
     <button class="danger" @click="runMenu('delete')" v-html="icons.trash + tt.del"></button>
+  </div>
+
+  <!-- 移动到目录。必须用 v-if: .overlay { display:flex } 会盖过 hidden,关不掉就变成一层吃掉点击的遮罩。 -->
+  <div v-if="moveDlg" class="overlay" @click.self="closeMove">
+    <div class="dialog">
+      <h3>{{ tt.moveTo }}</h3>
+      <p>{{ moveLead }}</p>
+      <div class="tree">
+        <div v-for="row in moveRows" :key="row.path" class="tree-row" :class="{ on: moveDlg.dest === row.path, disabled: row.blocked }" :style="{ paddingLeft: (8 + row.depth * 14) + 'px' }">
+          <button type="button" class="tw" :class="{ open: row.open }" @click="toggleMoveNode(row)" v-html="icons.chevronRight"></button>
+          <button type="button" class="pick" :disabled="row.blocked" @click="chooseMoveDest(row)">
+            <span class="fi" v-html="icons.folder"></span>
+            <span class="tn">{{ row.name }}</span>
+            <span class="why" v-if="row.why">{{ row.why }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" @click="closeMove">{{ tt.cancel }}</button>
+        <button class="btn primary" :disabled="!canConfirmMove" @click="confirmMove">{{ tt.moveHere }}</button>
+      </div>
+    </div>
   </div>
 
   <!-- 输入/确认弹层 -->
@@ -1035,7 +1350,7 @@
       <div class="code-box" v-else-if="preview.kind === 'text' || preview.kind === 'md'">
         <div class="line" v-for="(l, i) in preview.lines" :key="i"><span v-if="!preview.arc" class="ln">{{ i + 1 }}</span>{{ l }}</div>
       </div>
-      <div class="md" v-else-if="preview.kind === 'markdown'" v-html="preview.html"></div>
+      <div class="md" v-else-if="preview.kind === 'markdown'" v-html="preview.html" @click="onMarkdownClick"></div>
       <div class="pv-empty" v-else-if="preview.kind === 'none'">
         <div class="empty-ico" v-html="icons.warn"></div>
         <div>{{ tt.unsupportedPreview }}</div>
@@ -1052,18 +1367,6 @@
     <button class="pv-nav right" v-if="!preview.arc && !preview.arcEntry && previewIndex >= 0 && previewIndex < previewables.length - 1 && preview.kind !== 'pptx' && !(preview.decoded && preview.pages > 1)" :title="tt.next" @click="stepPreview(1)" v-html="icons.chevronRight"></button>
   </div>
 
-  <!-- 上传队列 -->
-  <div v-if="uploads.length" class="uploads">
-    <div class="h"><span class="grow">{{ tt.uploading }} · {{ uploads.filter(u => u.state === 'uploading').length }}</span></div>
-    <div class="u" v-for="u in uploads" :key="u.id">
-      <div class="row">
-        <span class="nm" :title="u.name">{{ u.name }}</span>
-        <span class="pct">{{ u.state === 'done' ? '✓' : u.state === 'error' ? '✕' : u.pct + '%' }}</span>
-      </div>
-      <div class="quota-bar" :class="{ danger: u.state === 'error' }"><i :style="{ width: (u.state === 'done' ? 100 : u.pct) + '%' }"></i></div>
-    </div>
-  </div>
-
   <!-- Toast -->
   <div class="toasts">
     <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">
@@ -1073,6 +1376,7 @@
   </div>
 
   <input ref="picker" type="file" multiple style="display:none" @change="onPicked" />
+  <input ref="folderPicker" type="file" multiple webkitdirectory style="display:none" @change="onFolderPicked" />
 </div>`;
 
   const app = createApp({
@@ -1087,7 +1391,22 @@
       const error = ref("");
       const search = ref("");
       const listMode = ref(localStorage.getItem("sail.listMode") === "1");
-      const selected = ref(null);
+      const selection = ref([]);
+      const anchorPath = ref("");
+      // 恰好一项时详情是这一项;多项时面板留在原地,换成选区摘要,避免主区宽度跟着跳。
+      const selected = computed(() => (selection.value.length === 1 ? selection.value[0] : null));
+      const selectionPreview = computed(() => selection.value.slice(0, 8));
+      const selectionPile = computed(() => selection.value.slice(0, 3));
+      const selectionSummary = computed(() => {
+        const folders = selection.value.filter((it) => it.dir).length;
+        return tt.value.selectionSummary
+          .replace("{files}", String(selection.value.length - folders))
+          .replace("{folders}", String(folders));
+      });
+      const selectionSizeLabel = computed(() => {
+        const bytes = selection.value.reduce((sum, it) => sum + (it.dir ? 0 : Number(it.size) || 0), 0);
+        return tt.value.selectionSize.replace("{size}", fmtSize(bytes));
+      });
       function storedWidth(key, def, min, max) {
         try {
           const n = Number(localStorage.getItem(key));
@@ -1131,7 +1450,11 @@
       const picker = ref(null);
       const dlgInput = ref(null);
       const toasts = ref([]);
-      const uploads = ref([]);
+      const jobs = ref([]);
+      const dropHover = ref("");
+      const draggingPaths = ref([]);
+      const moveDlg = ref(null);
+      const folderPicker = ref(null);
       const lang = ref(localStorage.getItem("sail.lang") || (String(navigator.language || "").toLowerCase().startsWith("zh") ? "zh-CN" : "en"));
       const preview = ref(null);
       const pv = reactive({ zoom: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0, ox: 0, oy: 0 });
@@ -1165,6 +1488,8 @@
       const searchOpen = ref(false);
       const searchBox = ref(null);
       const winW = ref(window.innerWidth);
+      // 宽屏详情栏默认收起。点开一项才展开;点关闭连栏一起收,不只是清掉选中。
+      const detailOpen = ref(false);
       const coarse = ref(!!(window.matchMedia && window.matchMedia("(hover: none)").matches));
       const savedTheme = (() => { try { return localStorage.getItem("sail.theme"); } catch (e) { return null; } })();
       const theme = ref(document.documentElement.dataset.theme || "light");
@@ -1172,6 +1497,65 @@
 
       const tt = computed(() => I18N[lang.value] || I18N.en);
       const quotaInfo = () => (session.value && session.value.quota) || null;
+
+      function markdownOpts(filePath) {
+        return {
+          labels: mermaidLabels(tt.value),
+          resolveURL: filePath ? markdownResolveURL(filePath) : null,
+        };
+      }
+
+      let copiedBtn = null;
+      let copiedTimer = 0;
+      function flashCopied(btn) {
+        if (copiedBtn && copiedBtn !== btn) copiedBtn.classList.remove("copied");
+        copiedBtn = btn;
+        btn.classList.add("copied");
+        if (copiedTimer) clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => {
+          btn.classList.remove("copied");
+          if (copiedBtn === btn) copiedBtn = null;
+          copiedTimer = 0;
+        }, 1400);
+      }
+
+      function closeMermaidZoom() {
+        const open = document.querySelector(".preview .stage .md .md-mermaid.is-zoomed");
+        if (!open) return false;
+        open.classList.remove("is-zoomed");
+        return true;
+      }
+
+      function onMarkdownClick(e) {
+        const target = e.target;
+        const btn = target && target.closest && target.closest("[data-act]");
+        if (!btn || !btn.closest(".md")) return;
+        const act = btn.dataset.act;
+        if (act === "copy-code") {
+          const block = btn.closest(".md-code-block");
+          const code = block && block.querySelector("code");
+          if (code) copyText(code.textContent || "").then(() => flashCopied(btn)).catch(() => {});
+        } else if (act === "copy-mmd") {
+          const block = btn.closest(".md-mermaid");
+          const src = block && block.querySelector(".md-mermaid-src");
+          if (src) copyText(src.textContent || "").then(() => flashCopied(btn)).catch(() => {});
+        } else if (act === "zoom-mmd") {
+          const block = btn.closest(".md-mermaid");
+          document.querySelectorAll(".md-mermaid.is-zoomed").forEach((el) => {
+            if (el !== block) el.classList.remove("is-zoomed");
+          });
+          if (block) block.classList.toggle("is-zoomed");
+        } else if (act === "close-zoom") {
+          const block = btn.closest(".md-mermaid");
+          if (block) block.classList.remove("is-zoomed");
+        }
+      }
+
+      watch(theme, () => {
+        if (preview.value && preview.value.kind === "markdown") {
+          nextTick(() => hydrateMarkdown(document.querySelector(".preview .stage .md")));
+        }
+      });
 
       // ---- 派生状态 ----
       const atRoot = computed(() => path.value === "/");
@@ -1203,6 +1587,14 @@
           out.push({ name: s, path: acc + "/" });
         }
         return out;
+      });
+
+      const parentPath = computed(() => {
+        if (path.value === "/") return "";
+        const trimmed = path.value.replace(/\/+$/, "");
+        const i = trimmed.lastIndexOf("/");
+        if (i <= 0) return "/";
+        return trimmed.slice(0, i + 1);
       });
 
       const filtered = computed(() => {
@@ -1398,7 +1790,7 @@
         if (next === path.value) return;
         path.value = next;
         search.value = "";
-        selected.value = null;
+        clearSelection();
         menu.value = null;
         syncHash(next);
         load();
@@ -1463,7 +1855,7 @@
           applySources(await API.sources());
           if (reloadIfChanged && activeSource.value !== prev) {
             if (preview.value) closePreview();
-            selected.value = null;
+            clearSelection();
             menu.value = null;
             search.value = "";
             searchOpen.value = false;
@@ -1706,7 +2098,7 @@
           toast(tt.value.sourceUnavailable, s.error || s.name, "warn");
           return;
         }
-        if (uploads.value.some((u) => u.state === "uploading" || u.state === "queued")) {
+        if (jobs.value.some((u) => u.state === "uploading" || u.state === "queued" || u.state === "run")) {
           toast(tt.value.sourceSwitchBusy, s.name, "warn");
           return;
         }
@@ -1714,7 +2106,7 @@
           const r = await API.selectSource(s.id);
           applySources(r);
           if (preview.value) closePreview();
-          selected.value = null;
+          clearSelection();
           menu.value = null;
           search.value = "";
           searchOpen.value = false;
@@ -1830,22 +2222,71 @@
       // ---- 打开/预览 ----
       function open(it) {
         // 触屏是单击即开,没必要再在预览底下摊开一层详情面板。
-        if (!coarse.value) selected.value = it;
+        if (!coarse.value) replaceSelection(it);
         if (it.dir) { go(it.path); return; }
         openPreview(it);
       }
 
       function select(it) {
-        selected.value = it || null;
+        if (!it) { clearSelection(); detailOpen.value = false; return; }
+        replaceSelection(it);
+      }
+
+      function isSelected(it) {
+        return !!(it && selection.value.some((s) => s.path === it.path));
+      }
+
+      function clearSelection() {
+        selection.value = [];
+        anchorPath.value = "";
+      }
+
+      function replaceSelection(it) {
+        if (!it) { clearSelection(); return; }
+        selection.value = [it];
+        anchorPath.value = it.path;
+        detailOpen.value = true;
+      }
+
+      function toggleSelect(it) {
+        if (!it) return;
+        if (isSelected(it)) selection.value = selection.value.filter((s) => s.path !== it.path);
+        else selection.value = selection.value.concat([it]);
+        anchorPath.value = it.path;
+        if (selection.value.length) detailOpen.value = true;
+      }
+
+      // Shift 连选按当前排序(目录在前),锚点停在上一次单击或 ⌘ 点击,不跟着区间走。
+      function rangeSelect(it) {
+        const list = filtered.value;
+        const b = list.findIndex((x) => x.path === it.path);
+        if (b < 0) return;
+        let a = list.findIndex((x) => x.path === anchorPath.value);
+        if (a < 0) a = b;
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        selection.value = list.slice(lo, hi + 1);
+        if (selection.value.length) detailOpen.value = true;
       }
 
       // 长按(触屏)等价于右键:弹出操作菜单;鼠标右键走 contextmenu。
       let pressTimer = 0;
       let suppressClick = false;
+      let gesture = null;
       function onPressStart(e, it) {
         cancelPress();
         suppressClick = false;
         const x = e.clientX, y = e.clientY;
+        // 多项不用 HTML5 拖拽。系统拖影在 Safari 里会从窗口左上角飞出一个图标,
+        // setDragImage 成透明图也盖不住。改成指针拖动,只有页面上的叠层。
+        if (!coarse.value && e.button === 0 && !(e.target && e.target.closest && e.target.closest("button"))
+            && isSelected(it) && selection.value.length > 1) {
+          gesture = { pointerId: e.pointerId, x: x, y: y, it: it, active: false };
+          window.addEventListener("pointermove", onGestureMove);
+          window.addEventListener("pointerup", onGestureEnd);
+          window.addEventListener("pointercancel", onGestureEnd);
+          return;
+        }
         pressTimer = setTimeout(() => {
           pressTimer = 0;
           suppressClick = true;
@@ -1855,15 +2296,109 @@
       function cancelPress() {
         if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; }
       }
+      function onCardPointerUp() {
+        cancelPress();
+      }
+      function onGestureMove(e) {
+        if (!gesture || e.pointerId !== gesture.pointerId) return;
+        if (!gesture.active) {
+          if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) < 4) return;
+          gesture.active = true;
+          suppressClick = true;
+          const list = selection.value.slice();
+          internalDrag = true;
+          document.body.classList.add("moving");
+          dragItems = list;
+          draggingPaths.value = list.map((x) => x.path);
+          const node = cardNode(gesture.it);
+          dragOrigin = node ? node.getBoundingClientRect() : null;
+          beginPile(list, e.clientX, e.clientY);
+        }
+        movePile(e.clientX, e.clientY);
+        setDropHover(dropDestAtPoint(e.clientX, e.clientY));
+      }
+      function onGestureEnd(e) {
+        if (!gesture || (e && e.pointerId !== gesture.pointerId)) return;
+        window.removeEventListener("pointermove", onGestureMove);
+        window.removeEventListener("pointerup", onGestureEnd);
+        window.removeEventListener("pointercancel", onGestureEnd);
+        const active = gesture.active && !gesture.cancelled;
+        gesture = null;
+        if (!active) return;
+        const dest = dropDestAtPoint(e.clientX, e.clientY) || dropHover.value;
+        const list = dragItems.slice();
+        if (dest && canDropItems(dest, list)) {
+          const node = dropNodeFor(dest);
+          finishDrop(list, node ? node.getBoundingClientRect() : null, dest);
+        } else {
+          endInternalDrag();
+        }
+      }
+      // 命中按卡片矩形算,不走 elementFromPoint。叠层、悬停按钮和卡片边缘
+      // 都会让后者一帧点中、一帧落空,高亮和引导文字就跟着闪。
+      function pointInRect(r, x, y, pad) {
+        const p = pad || 0;
+        return x >= r.left - p && x <= r.right + p && y >= r.top - p && y <= r.bottom + p;
+      }
+      function dropNodeFor(dest) {
+        if (!dest) return null;
+        const nodes = document.querySelectorAll(".content .card, .content .list-row");
+        for (const node of nodes) {
+          if (node.getAttribute("data-path") === dest) return node;
+        }
+        return null;
+      }
+      function dropDestAtPoint(x, y) {
+        const nodes = document.querySelectorAll(".content .card, .content .list-row");
+        // 卡片之间有 12px 缝。指针贴着边沿时,不留余量会一帧在内、一帧在外,高亮跟着闪。
+        for (const node of nodes) {
+          if (!pointInRect(node.getBoundingClientRect(), x, y, 6)) continue;
+          const p = node.getAttribute("data-path") || "";
+          const it = entries.value.find((item) => item.path === p);
+          if (it && it.dir && canDropItems(p, dragItems)) return p;
+          return "";
+        }
+        const crumbs_ = document.querySelectorAll(".tb-ico, .crumb .seg");
+        for (const node of crumbs_) {
+          if (!pointInRect(node.getBoundingClientRect(), x, y)) continue;
+          return crumbDest(node);
+        }
+        return "";
+      }
+      function setDropHover(dest) {
+        if (dropHover.value !== dest) dropHover.value = dest;
+      }
+      function crumbDest(node) {
+        if (!node) return "";
+        if (node.classList.contains("tb-ico")) {
+          const dest = parentPath.value;
+          return dest && canDropItems(dest, dragItems) ? dest : "";
+        }
+        if (!node.classList.contains("seg")) return "";
+        if (crumbCompact.value) {
+          const dest = parentPath.value;
+          return dest && canDropItems(dest, dragItems) ? dest : "";
+        }
+        const root = document.querySelector(".crumb .seg.root");
+        if (node === root) return canDropItems("/", dragItems) ? "/" : "";
+        const segs = Array.from(document.querySelectorAll(".crumb .seg:not(.root)"));
+        const i = segs.indexOf(node);
+        const dest = i >= 0 && crumbs.value[i] ? crumbs.value[i].path : "";
+        return dest && canDropItems(dest, dragItems) ? dest : "";
+      }
 
       // 卡片单击:触屏(没有 hover)直接预览;鼠标先选中(右侧详情面板),双击才打开
       // —— 与桌面应用的手感一致,悬停时叠出的按钮也各自直连动作。
-      function onCardClick(it) {
+      function onCardClick(e, it) {
         if (suppressClick) { suppressClick = false; return; }
         menu.value = null;
         if (coarse.value) { open(it); return; }
-        select(it);
+        if (e && (e.metaKey || e.ctrlKey)) { toggleSelect(it); return; }
+        if (e && e.shiftKey) { rangeSelect(it); return; }
+        replaceSelection(it);
       }
+
+      watch(search, () => clearSelection());
 
       async function openPreview(it) {
         if (!it) return;
@@ -1971,8 +2506,10 @@
             const delim = extOf(it.name) === "tsv" ? "\t" : ",";
             preview.value.table = parseDelimited(cut, delim);
           } else if (kind === "md") {
-            preview.value.html = renderMarkdown(cut);
+            preview.value.html = renderMarkdown(cut, markdownOpts(it.path));
             preview.value.kind = "markdown";
+            await nextTick();
+            if (token === previewToken) hydrateMarkdown(document.querySelector(".preview .stage .md"));
           } else {
             preview.value.lines = cut.split("\n");
           }
@@ -2918,8 +3455,12 @@
         } else if (kind === "csv") {
           pvNow.table = parseDelimited(cut, extOf(name) === "tsv" ? "\t" : ",");
         } else if (kind === "md") {
-          pvNow.html = renderMarkdown(cut);
+          // 压缩包条目没有真实路径,相对图片和嵌入不解析,避免指到桶里的别的文件。
+          pvNow.html = renderMarkdown(cut, markdownOpts(null));
           pvNow.kind = "markdown";
+          nextTick().then(() => {
+            if (preview.value === pvNow) hydrateMarkdown(document.querySelector(".preview .stage .md"));
+          });
         } else {
           pvNow.lines = cut.split("\n");
         }
@@ -3430,7 +3971,7 @@
         while (n >= 0 && n < list.length && !kindOf(list[n])) n += delta;
         if (n < 0 || n >= list.length) return;
         openPreview(list[n]);
-        if (!coarse.value) selected.value = list[n];
+        if (!coarse.value) replaceSelection(list[n]);
       }
 
       // ---- 图片缩放/平移 ----
@@ -3514,15 +4055,15 @@
         if (!name || name === it.name) return;
         const to = joinKey(path.value, name) + (it.dir ? "/" : "");
         try {
-          await API.rename(it.path, to);
+          await API.rename(it.dir ? asDir(it.path) : it.path, to);
           toast(tt.value.renamed, name, "ok");
           // 详情面板还开着时同步名字/路径,别让用户看到旧值。
-          if (selected.value && selected.value.path === it.path) {
-            const upd = { ...selected.value, name, path: to };
+          if (isSelected(it)) {
+            const upd = { ...it, name, path: to };
             upd._thumb = thumbFor(upd);
             upd._thumbLoaded = false;
             upd._thumbFailed = false;
-            selected.value = upd;
+            selection.value = selection.value.map((s) => (s.path === it.path ? upd : s));
           }
           reload();
         } catch (e) {
@@ -3530,15 +4071,38 @@
         }
       }
 
-      async function deleteEntry(it) {
-        const title = it.dir ? tt.value.confirmDelDir : tt.value.confirmDel;
-        const ok = await confirmDialogBox(title, it.name);
+      function deleteEntry(it) {
+        return deleteItems(it ? [it] : []);
+      }
+
+      function deleteSelection() {
+        return deleteItems(selection.value.slice());
+      }
+
+      // 右键项已在选区里时,移动/删除作用于整组;否则只作用于这一项。
+      function actionItems(it) {
+        if (it && isSelected(it)) return selection.value.slice();
+        return it ? [it] : [];
+      }
+
+      async function deleteItems(items) {
+        const list = (items || []).filter(Boolean);
+        if (!list.length) return;
+        const hasDir = list.some((it) => it.dir);
+        const title = list.length === 1
+          ? (list[0].dir ? tt.value.confirmDelDir : tt.value.confirmDel)
+          : tt.value.confirmDelN.replace("{n}", String(list.length));
+        const message = list.length === 1
+          ? list[0].name
+          : list.slice(0, 6).map((it) => it.name).join(", ") + (list.length > 6 ? "…" : "");
+        const ok = await confirmDialogBox(title, message);
         if (!ok) return;
         try {
-          await API.remove([it.path], !!it.dir);
-          toast(tt.value.deleted, it.name, "ok");
-          if (preview.value && preview.value.entry.path === it.path) closePreview();
-          if (selected.value && selected.value.path === it.path) selected.value = null;
+          await API.remove(list.map((it) => it.path), hasDir);
+          toast(tt.value.deleted, list.length === 1 ? list[0].name : tt.value.selectedN.replace("{n}", String(list.length)), "ok");
+          if (preview.value && list.some((it) => it.path === preview.value.entry.path)) closePreview();
+          const gone = new Set(list.map((it) => it.path));
+          selection.value = selection.value.filter((it) => !gone.has(it.path));
           reload();
         } catch (e) {
           toast(tt.value.loadFailed, errText(e), "err");
@@ -3582,7 +4146,8 @@
       // ---- 右键菜单 ----
       function openMenu(e, it) {
         // 触屏上详情面板会盖住整屏,菜单里单独给「详情」入口,长按本身不选中。
-        if (!coarse.value) selected.value = it;
+        // 已经在多选里时不要把选区收成一项,否则菜单上的移动/删除就只剩这一个。
+        if (!coarse.value && !isSelected(it)) replaceSelection(it);
         const x = Math.min(e.clientX, window.innerWidth - 200);
         const y = Math.min(e.clientY, window.innerHeight - 200);
         menu.value = { x, y, entry: it };
@@ -3604,92 +4169,818 @@
         else if (action === "preview") openPreview(it);
         else if (action === "download") downloadEntry(it);
         else if (action === "link") copyLink(it);
+        else if (action === "move") openMove(actionItems(it));
         else if (action === "rename") renameEntry(it);
-        else if (action === "delete") deleteEntry(it);
+        else if (action === "delete") deleteItems(actionItems(it));
       }
 
-      // ---- 上传 ----
-      function pickFiles() { if (picker.value) picker.value.click(); }
-
-      function onPicked(e) {
-        const files = Array.from(e.target.files || []);
-        e.target.value = "";
-        enqueueUploads(files);
+      function moveOne(it) {
+        openMove(actionItems(it));
       }
 
-      let dragDepth = 0;
-      function onDragOver() { dragDepth = Math.max(dragDepth, 1); dragOver.value = true; }
-      function onDragLeave() { dragDepth = 0; dragOver.value = false; }
-      function onDrop(e) {
-        dragDepth = 0;
-        dragOver.value = false;
-        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-        if (files.length) enqueueUploads(files);
+      // 列目录给出的目录 path 不带结尾斜杠。这里单独补上,用来判断
+      // 「目标是不是被移动的目录本身或其子孙」。不要用 normalizePath:
+      // 那个函数会给文件路径也补斜杠。
+      function asDir(p) {
+        const s = String(p || "/").replace(/\\/g, "/").replace(/\/{2,}/g, "/");
+        if (!s || s === "/") return "/";
+        return s.endsWith("/") ? s : s + "/";
       }
 
-      let uploadId = 0;
-      let active = 0;
-      const queue = [];
-
-      function enqueueUploads(files) {
-        for (const f of files) {
-          const item = reactive({ id: ++uploadId, name: f.name, pct: 0, state: "queued", file: f });
-          uploads.value.push(item);
-          queue.push(item);
+      function sanitizeRel(rel) {
+        const parts = String(rel || "").replace(/\\/g, "/").split("/");
+        const out = [];
+        for (const part of parts) {
+          if (!part || part === "." || part === "..") continue;
+          out.push(part);
         }
-        pump();
+        return out.join("/");
       }
 
-      function pump() {
-        while (active < 3 && queue.length) {
-          const item = queue.shift();
-          active++;
-          uploadOne(item).finally(() => {
-            active--;
-            pump();
-            setTimeout(() => { uploads.value = uploads.value.filter((u) => u.state !== "done" || Date.now() - u.doneAt < 4000); }, 4000);
+      function fmtSizeInt(n) {
+        n = Number(n || 0);
+        if (n < 1024) return Math.round(n) + " B";
+        const units = ["KB", "MB", "GB", "TB", "PB"];
+        let i = -1;
+        do { n /= 1024; i++; } while (n >= 1024 && i < units.length - 1);
+        return Math.round(n) + " " + units[i];
+      }
+
+      function dirLabel(dest) {
+        const d = asDir(dest);
+        if (d === "/") return rootLabel.value;
+        const parts = d.replace(/\/+$/, "").split("/");
+        return parts[parts.length - 1] || d;
+      }
+
+      function dropTip(it) {
+        const name = it && it.name ? it.name : dirLabel(it && it.path);
+        const n = dragItems.length;
+        if (n > 1) return tt.value.dropIntoN.replace("{n}", String(n)).replace("{name}", name);
+        return tt.value.dropInto.replace("{name}", name);
+      }
+
+      // 文件夹卡片自己带提示。这里只补面包屑和上一级，避免和卡片上的那一条重复。
+      const crumbDropLabel = computed(() => {
+        const dest = dropHover.value;
+        if (!dest) return "";
+        if (entries.value.some((it) => it.path === dest)) return "";
+        return dropTip({ path: dest });
+      });
+
+      // ---- 移动与传输 ----
+      const MOVE_MIME = "application/x-sail-move";
+      let internalDrag = false;
+      let dragItems = [];
+      let dragOrigin = null;
+      let flyTimer = 0;
+      let pile = null;
+      let pileFlying = false;
+      let jobSeq = 0;
+      const uploadQueue = [];
+      let uploadActive = 0;
+      let uploadSawSuccess = false;
+      const moveQueue = [];
+      let moveActive = false;
+      let fileDragDepth = 0;
+
+      function moveWhy(dlg, dest) {
+        if (!dlg) return tt.value.currentDir;
+        const d = asDir(dest);
+        if (d === asDir(dlg.current)) return tt.value.currentDir;
+        for (const it of dlg.items) {
+          if (!it.dir) continue;
+          const folder = asDir(it.path);
+          if (d === folder || d.startsWith(folder)) return tt.value.cannotMoveInto;
+        }
+        return "";
+      }
+
+      function canDropItems(dest, items) {
+        if (!dest || !items || !items.length) return false;
+        return !moveWhy({ items: items, current: path.value }, dest);
+      }
+
+      const moveRows = computed(() => {
+        const dlg = moveDlg.value;
+        if (!dlg) return [];
+        const rows = [];
+        const walk = (dir, depth) => {
+          const kids = dlg.kids[asDir(dir)] || [];
+          for (const k of kids) {
+            const why = moveWhy(dlg, k.path);
+            rows.push({
+              path: k.path,
+              name: k.name,
+              depth: depth,
+              open: !!dlg.open[k.path],
+              loading: !!dlg.loading[k.path],
+              blocked: !!why,
+              why: why,
+            });
+            if (dlg.open[k.path]) walk(k.path, depth + 1);
+          }
+        };
+        const rootWhy = moveWhy(dlg, "/");
+        rows.push({
+          path: "/",
+          name: rootLabel.value,
+          depth: 0,
+          open: !!dlg.open["/"],
+          loading: !!dlg.loading["/"],
+          blocked: !!rootWhy,
+          why: rootWhy,
+        });
+        if (dlg.open["/"]) walk("/", 1);
+        return rows;
+      });
+
+      const moveLead = computed(() => {
+        const dlg = moveDlg.value;
+        if (!dlg || !dlg.items.length) return "";
+        if (dlg.items.length === 1) return dlg.items[0].name;
+        return tt.value.selectedN.replace("{n}", String(dlg.items.length));
+      });
+
+      const canConfirmMove = computed(() => {
+        const dlg = moveDlg.value;
+        if (!dlg || !dlg.dest) return false;
+        return !moveWhy(dlg, dlg.dest);
+      });
+
+      const jobTitle = computed(() => {
+        const list = jobs.value;
+        const uploading = list.some((j) => j.kind === "upload" && (j.state === "queued" || j.state === "uploading"));
+        const moving = list.find((j) => j.kind === "move");
+        if (uploading && list.some((j) => j.kind === "move" && (j.state === "queued" || j.state === "run"))) return tt.value.upload;
+        if (!uploading && moving) return tt.value.movingTo.replace("{dest}", moving.destLabel || "");
+        return tt.value.upload;
+      });
+
+      const jobSummary = computed(() => {
+        const list = jobs.value;
+        const settled = list.filter((j) => j.state === "done" || j.state === "error" || j.state === "cancelled").length;
+        const parts = [settled + " / " + list.length];
+        const ups = list.filter((j) => j.kind === "upload");
+        if (ups.length) {
+          const sent = ups.reduce((sum, j) => sum + (j.state === "done" ? (j.size || 0) : (j.loaded || 0)), 0);
+          const total = ups.reduce((sum, j) => sum + (j.size || 0), 0);
+          parts.push(fmtSizeInt(sent) + " / " + fmtSizeInt(total));
+        }
+        return parts.join(" · ");
+      });
+
+      const jobMeter = computed(() => {
+        const list = jobs.value;
+        if (!list.length) return 0;
+        const ups = list.filter((j) => j.kind === "upload");
+        if (ups.length && ups.length === list.length) {
+          const total = ups.reduce((sum, j) => sum + (j.size || 0), 0);
+          if (total > 0) {
+            const sent = ups.reduce((sum, j) => sum + (j.state === "done" ? (j.size || 0) : (j.loaded || 0)), 0);
+            return Math.min(100, Math.round((sent / total) * 100));
+          }
+        }
+        const settled = list.filter((j) => j.state === "done" || j.state === "error" || j.state === "cancelled").length;
+        return Math.min(100, Math.round((settled / list.length) * 100));
+      });
+
+      function jobStateText(j) {
+        if (j.state === "queued") return tt.value.queued;
+        if (j.state === "uploading") return Math.round(j.pct || 0) + "%";
+        if (j.state === "run") return tt.value.moving;
+        if (j.state === "done") return tt.value.done;
+        if (j.state === "cancelled") return tt.value.cancelled;
+        return j.error || tt.value.failed;
+      }
+      function jobStateClass(j) {
+        if (j.state === "done") return "ok";
+        if (j.state === "error" || j.state === "cancelled") return "err";
+        return "";
+      }
+      function xferClass(j) {
+        return {
+          run: j.state === "uploading" || j.state === "run",
+          ok: j.state === "done",
+          err: j.state === "error" || j.state === "cancelled",
+        };
+      }
+      function jobPct(j) {
+        if (j.state === "done" || j.state === "error" || j.state === "cancelled") return 100;
+        return Math.round(j.pct || 0);
+      }
+      function canCancelJob(j) {
+        if (!j) return false;
+        if (j.kind === "upload") return j.state === "queued" || j.state === "uploading";
+        return j.state === "queued";
+      }
+      function cancelJob(j) {
+        if (!canCancelJob(j)) return;
+        if (j.kind === "upload" && j.state === "uploading") {
+          j.state = "cancelled";
+          if (j.xhr) j.xhr.abort();
+          return;
+        }
+        j.state = "cancelled";
+        settleJobs();
+      }
+      function closeJobs() {
+        for (const j of jobs.value.slice()) {
+          if (canCancelJob(j)) cancelJob(j);
+        }
+        jobs.value = jobs.value.filter((j) => j.state === "uploading" || j.state === "run" || j.state === "queued");
+        settleJobs();
+      }
+      function settleJobs() {
+        const list = jobs.value;
+        if (!list.length) return;
+        const busy = uploadActive > 0 || moveActive || uploadQueue.length > 0 || moveQueue.length > 0
+          || list.some((j) => j.state === "queued" || j.state === "uploading" || j.state === "run");
+        if (busy) return;
+        if (!list.some((j) => j.state === "error" || j.state === "cancelled")) jobs.value = [];
+      }
+
+      function openMove(items) {
+        const list = (items || []).filter(Boolean);
+        if (!list.length) return;
+        menu.value = null;
+        const cur = asDir(path.value);
+        const dlg = reactive({
+          items: list.map((it) => ({ path: it.path, name: it.name, dir: !!it.dir, size: it.size || 0 })),
+          dest: "",
+          current: cur,
+          open: {},
+          kids: {},
+          loading: {},
+        });
+        moveDlg.value = dlg;
+        const chain = ["/"];
+        if (cur !== "/") {
+          const segs = cur.replace(/^\/+|\/+$/g, "").split("/");
+          let acc = "";
+          for (const s of segs) {
+            acc += "/" + s;
+            chain.push(acc + "/");
+          }
+        }
+        for (const p of chain) {
+          dlg.open[p] = true;
+          loadMoveKids(dlg, p);
+        }
+      }
+
+      function closeMove() { moveDlg.value = null; }
+
+      function confirmMove() {
+        const dlg = moveDlg.value;
+        if (!dlg || !canConfirmMove.value) return;
+        const items = dlg.items.slice();
+        const dest = dlg.dest;
+        moveDlg.value = null;
+        startMove(items, dest);
+      }
+
+      function chooseMoveDest(row) {
+        const dlg = moveDlg.value;
+        if (!dlg || !row || row.blocked) return;
+        dlg.dest = row.path;
+      }
+
+      function toggleMoveNode(row) {
+        const dlg = moveDlg.value;
+        if (!dlg || !row) return;
+        dlg.open[row.path] = !dlg.open[row.path];
+        if (dlg.open[row.path]) loadMoveKids(dlg, row.path);
+      }
+
+      async function loadMoveKids(dlg, dir) {
+        const key = asDir(dir);
+        if (dlg.kids[key] || dlg.loading[key]) return;
+        dlg.loading[key] = true;
+        try {
+          const r = await API.list(key);
+          if (moveDlg.value !== dlg) return;
+          dlg.kids[key] = (r.entries || []).filter((e) => e.dir).map((e) => ({ name: e.name, path: asDir(e.path) }));
+        } catch (e) {
+          if (moveDlg.value !== dlg) return;
+          dlg.kids[key] = [];
+          toast(tt.value.loadFailed, errText(e), "err");
+        } finally {
+          if (moveDlg.value === dlg) dlg.loading[key] = false;
+        }
+      }
+
+      function startMove(items, dest) {
+        const list = (items || []).filter(Boolean);
+        if (!list.length || !dest) return;
+        const label = dirLabel(dest);
+        const d = asDir(dest);
+        for (const it of list) {
+          const job = reactive({
+            id: ++jobSeq,
+            kind: "move",
+            name: it.name,
+            dir: !!it.dir,
+            size: it.size || 0,
+            loaded: 0,
+            pct: 0,
+            state: "queued",
+            from: it.dir ? asDir(it.path) : it.path,
+            to: joinKey(d, it.name) + (it.dir ? "/" : ""),
+            destLabel: label,
+            error: "",
+            xhr: null,
+          });
+          jobs.value.push(job);
+          moveQueue.push(job);
+        }
+        clearSelection();
+        pumpMoves();
+      }
+
+      async function pumpMoves() {
+        if (moveActive) return;
+        moveActive = true;
+        let changed = false;
+        try {
+          while (moveQueue.length) {
+            const job = moveQueue.shift();
+            if (!job || job.state === "cancelled") continue;
+            job.state = "run";
+            try {
+              await API.rename(job.from, job.to);
+              job.state = "done";
+              changed = true;
+            } catch (e) {
+              job.state = "error";
+              job.error = errText(e);
+            }
+          }
+        } finally {
+          moveActive = false;
+          if (changed) {
+            load();
+            refreshUsage();
+          }
+          if (moveQueue.length) pumpMoves();
+          else settleJobs();
+        }
+      }
+
+      function endInternalDrag() {
+        internalDrag = false;
+        document.body.classList.remove("moving");
+        dragItems = [];
+        draggingPaths.value = [];
+        dropHover.value = "";
+        dragOrigin = null;
+        // 飞入目标时叠层还要再活一小段,不能在 dragend 里拆掉。
+        if (!pileFlying) clearPile();
+      }
+
+      function clearPile() {
+        pileFlying = false;
+        if (flyTimer) { clearTimeout(flyTimer); flyTimer = 0; }
+        if (pile) { pile.remove(); pile = null; }
+      }
+
+      function cardNode(item) {
+        if (!item || !item.path) return null;
+        const nodes = document.querySelectorAll(".content .card, .content .list-row");
+        for (const node of nodes) {
+          if (node.getAttribute("data-path") === item.path) return node;
+        }
+        return null;
+      }
+
+      function pileLeaf(it, w, h) {
+        const leaf = document.createElement("div");
+        leaf.className = "pile-leaf";
+        leaf.style.width = w + "px";
+        leaf.style.height = h + "px";
+        const ph = document.createElement("div");
+        ph.className = "ph " + thumbClass(it);
+        const img = it._thumb && it._thumbLoaded && !it._thumbFailed ? it._thumb : "";
+        if (img) {
+          const pic = document.createElement("img");
+          pic.src = img;
+          pic.alt = "";
+          pic.draggable = false;
+          ph.appendChild(pic);
+        } else {
+          ph.innerHTML = it.dir ? icons.folder : iconFor(it);
+        }
+        const lb = document.createElement("div");
+        lb.className = "lb";
+        lb.textContent = it.name;
+        leaf.appendChild(ph);
+        leaf.appendChild(lb);
+        return leaf;
+      }
+
+      // 系统拖影在 dragstart 返回时就定格,收不了拢。多项改成自己画:
+      // 每张从原位滑到指针下叠成一叠,再跟着指针走。
+      function beginPile(list, x, y) {
+        clearPile();
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const shown = list.slice(0, 3);
+        const root = document.createElement("div");
+        root.className = "pile" + (reduce ? " gathered" : "");
+        const anchor = cardNode(shown[0]);
+        const ar = anchor ? anchor.getBoundingClientRect() : { width: 148, height: 118 };
+        const w = Math.max(96, Math.min(ar.width, 180));
+        const h = Math.max(78, Math.min(ar.height, 132));
+        shown.forEach((it, i) => {
+          const leaf = pileLeaf(it, w, h);
+          const node = cardNode(it);
+          const r = node ? node.getBoundingClientRect() : null;
+          const ox = r ? r.left + r.width / 2 - x : (i - 1) * 28;
+          const oy = r ? r.top + r.height / 2 - y : (i - 1) * -18;
+          leaf.style.setProperty("--ox", ox + "px");
+          leaf.style.setProperty("--oy", oy + "px");
+          leaf.style.zIndex = String(10 - i);
+          root.appendChild(leaf);
+        });
+        if (list.length > 1) {
+          const badge = document.createElement("div");
+          badge.className = "badge";
+          badge.textContent = String(list.length);
+          root.appendChild(badge);
+        }
+        root.style.left = x + "px";
+        root.style.top = y + "px";
+        document.body.appendChild(root);
+        pile = root;
+        if (!reduce) {
+          requestAnimationFrame(() => {
+            if (pile === root) root.classList.add("gathered");
           });
         }
       }
 
+      function movePile(x, y) {
+        if (!pile || pileFlying) return;
+        pile.style.left = x + "px";
+        pile.style.top = y + "px";
+      }
+
+      function flyPileTo(rect, done) {
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce || !pile || !rect) {
+          clearPile();
+          done();
+          return;
+        }
+        pileFlying = true;
+        const node = pile;
+        node.classList.add("gathered");
+        node.style.left = (rect.left + rect.width / 2) + "px";
+        node.style.top = (rect.top + Math.min(rect.height / 2, 48)) + "px";
+        node.classList.add("into");
+        flyTimer = setTimeout(() => {
+          if (pile === node) clearPile();
+          done();
+        }, 380);
+      }
+
+      function onItemDragStart(e, it) {
+        if (coarse.value) { e.preventDefault(); return; }
+        if (e.target && e.target.closest && e.target.closest("button")) { e.preventDefault(); return; }
+        const list = isSelected(it) ? selection.value.slice() : [it];
+        internalDrag = true;
+        document.body.classList.add("moving");
+        dragItems = list;
+        draggingPaths.value = list.map((x) => x.path);
+        dragOrigin = e.currentTarget.getBoundingClientRect();
+        if (e.dataTransfer) {
+          e.dataTransfer.setData(MOVE_MIME, "1");
+          e.dataTransfer.setData("text/plain", list.map((x) => x.name).join("\n"));
+          e.dataTransfer.effectAllowed = "move";
+        }
+      }
+
+      function onItemDragEnd() {
+        endInternalDrag();
+      }
+
+      function onItemDragOver(e, it) {
+        if (internalDrag) movePile(e.clientX, e.clientY);
+        if (!it || !it.dir || !isInternalDragEvent(e)) return;
+        if (!canDropItems(it.path, dragItems)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        setDropHover(it.path);
+      }
+
+      function onItemDragLeave(e, it) {
+        if (!it || dropHover.value !== it.path) return;
+        if (pointInRect(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY)) return;
+        setDropHover("");
+      }
+
+      function finishDrop(list, rect, dest) {
+        endInternalDrag();
+        if (pile) flyPileTo(rect, () => startMove(list, dest));
+        else startMove(list, dest);
+      }
+
+      function onItemDrop(e, it) {
+        if (!it || !it.dir || !isInternalDragEvent(e)) return;
+        if (!canDropItems(it.path, dragItems)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const list = dragItems.slice();
+        const toRect = e.currentTarget.getBoundingClientRect();
+        finishDrop(list, toRect, it.path);
+      }
+
+      function onCrumbOver(e, dest) {
+        if (internalDrag) movePile(e.clientX, e.clientY);
+        if (!dest || !isInternalDragEvent(e)) return;
+        if (!canDropItems(dest, dragItems)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        setDropHover(dest);
+      }
+
+      function onCrumbLeave(e) {
+        if (pointInRect(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY)) return;
+        setDropHover("");
+      }
+
+      function onCrumbDrop(e, dest) {
+        if (!dest || !isInternalDragEvent(e)) return;
+        if (!canDropItems(dest, dragItems)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const list = dragItems.slice();
+        const toRect = e.currentTarget.getBoundingClientRect();
+        finishDrop(list, toRect, dest);
+      }
+
+      function dragTypes(e) {
+        const t = e.dataTransfer && e.dataTransfer.types;
+        if (!t) return [];
+        return Array.from(t);
+      }
+      function isInternalDragEvent(e) {
+        return internalDrag || dragTypes(e).indexOf(MOVE_MIME) >= 0;
+      }
+
+      // ---- 上传 ----
+      function pickFiles() { if (picker.value) picker.value.click(); }
+      function pickFolder() { if (folderPicker.value) folderPicker.value.click(); }
+
+      function onPicked(e) {
+        const files = Array.from(e.target.files || []);
+        e.target.value = "";
+        ingestPlainFiles(files, path.value, false);
+      }
+      function onFolderPicked(e) {
+        const files = Array.from(e.target.files || []);
+        e.target.value = "";
+        ingestPlainFiles(files, path.value, false);
+      }
+
+      function ingestPlainFiles(files, destDir, fromDrop) {
+        const list = [];
+        let skippedDir = false;
+        for (const f of files) {
+          // 没有 webkitGetAsEntry 时,拖进来的文件夹常常是一个 0 字节、无类型的 File。
+          // 把它当空文件上传会在当前目录留下一个同名对象。
+          if (fromDrop && !f.webkitRelativePath && !f.type && !f.size) {
+            skippedDir = true;
+            continue;
+          }
+          const rel = sanitizeRel(f.webkitRelativePath || f.name);
+          if (rel) list.push({ file: f, rel: rel });
+        }
+        if (skippedDir) toast(tt.value.upload, tt.value.folderDropUnsupported, "warn");
+        if (list.length) enqueueUploads(list, destDir);
+      }
+
+      function readEntries(reader) {
+        return new Promise((resolve, reject) => {
+          const all = [];
+          const next = () => {
+            reader.readEntries((batch) => {
+              if (!batch || !batch.length) { resolve(all); return; }
+              for (const ent of batch) all.push(ent);
+              next();
+            }, reject);
+          };
+          next();
+        });
+      }
+
+      function entryFile(entry) {
+        return new Promise((resolve, reject) => entry.file(resolve, reject));
+      }
+
+      async function collectEntry(entry, prefix, files, dirs) {
+        if (!entry) return;
+        if (entry.isFile) {
+          const file = await entryFile(entry);
+          const rel = sanitizeRel(prefix + entry.name);
+          if (rel) files.push({ file: file, rel: rel });
+          return;
+        }
+        if (!entry.isDirectory) return;
+        const rel = sanitizeRel(prefix + entry.name);
+        if (!rel) return;
+        dirs.push(rel);
+        const children = await readEntries(entry.createReader());
+        for (const child of children) await collectEntry(child, rel + "/", files, dirs);
+      }
+
+      async function ensureEmptyDirs(dirs, files, destDir) {
+        for (const d of dirs) {
+          const prefix = d + "/";
+          if (files.some((f) => f.rel === d || f.rel.startsWith(prefix))) continue;
+          try {
+            await API.mkdir(joinKey(destDir, d) + "/");
+          } catch (e) {
+            if (e && e.code === "exists") continue;
+            jobs.value.push(reactive({
+              id: ++jobSeq, kind: "upload", name: d, dir: true, size: 0, loaded: 0, pct: 0,
+              state: "error", error: errText(e), file: null, destDir: destDir, xhr: null,
+            }));
+          }
+        }
+      }
+
+      async function ingestEntries(entries, destDir) {
+        const files = [];
+        const dirs = [];
+        for (const ent of entries) {
+          try { await collectEntry(ent, "", files, dirs); }
+          catch { /* 单个条目读不到就跳过,其余继续 */ }
+        }
+        await ensureEmptyDirs(dirs, files, destDir);
+        if (files.length) enqueueUploads(files, destDir);
+        else {
+          if (dirs.length) { load(); refreshUsage(); }
+          settleJobs();
+        }
+      }
+
+      function enqueueUploads(list, destDir) {
+        const dir = destDir || path.value;
+        let added = 0;
+        for (const raw of list) {
+          const file = raw && raw.file ? raw.file : raw;
+          if (!file || typeof file.name !== "string") continue;
+          const rel = sanitizeRel((raw && raw.rel) || file.webkitRelativePath || file.name);
+          if (!rel) continue;
+          const item = reactive({
+            id: ++jobSeq,
+            kind: "upload",
+            name: rel,
+            dir: false,
+            size: file.size || 0,
+            loaded: 0,
+            pct: 0,
+            state: "queued",
+            file: file,
+            destDir: dir,
+            xhr: null,
+            error: "",
+          });
+          jobs.value.push(item);
+          uploadQueue.push(item);
+          added++;
+        }
+        if (added) pumpUploads();
+      }
+
+      function pumpUploads() {
+        while (uploadActive < 3 && uploadQueue.length) {
+          const item = uploadQueue.shift();
+          if (!item || item.state === "cancelled") continue;
+          uploadActive++;
+          uploadOne(item).finally(() => {
+            uploadActive--;
+            pumpUploads();
+            if (uploadActive === 0 && uploadQueue.length === 0) {
+              if (uploadSawSuccess) {
+                uploadSawSuccess = false;
+                load();
+                refreshUsage();
+              }
+              settleJobs();
+            }
+          });
+        }
+        if (uploadActive === 0 && !uploadQueue.length) settleJobs();
+      }
+
+      function xhrError(xhr) {
+        let msg = "HTTP " + xhr.status;
+        try {
+          const body = JSON.parse(xhr.responseText);
+          if (body && body.error) msg = errText({ code: body.error.code, status: xhr.status, message: body.error.message });
+        } catch { /* 保留 HTTP 状态 */ }
+        return msg;
+      }
+
       function uploadOne(item) {
         return new Promise((resolve) => {
+          if (item.state === "cancelled") { resolve(); return; }
           item.state = "uploading";
-          const dest = joinKey(path.value, item.name);
+          // 目的目录在入队时写死。传到一半再读 path.value,用户切了目录就会传错地方。
+          const dest = joinKey(item.destDir, item.name);
+          const leaf = item.name.split("/").pop() || item.name;
           const xhr = new XMLHttpRequest();
-          xhr.open("PUT", "/api/file?path=" + encPath(dest) + "&name=" + encPath(item.name));
-          xhr.setRequestHeader("Content-Type", item.file.type || "application/octet-stream");
+          item.xhr = xhr;
+          xhr.open("PUT", "/api/file?path=" + encPath(dest) + "&name=" + encPath(leaf));
+          xhr.setRequestHeader("Content-Type", (item.file && item.file.type) || "application/octet-stream");
           xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable) item.pct = Math.round((ev.loaded / ev.total) * 100);
+            if (item.state === "cancelled") return;
+            if (ev.lengthComputable && ev.total > 0) {
+              item.loaded = ev.loaded;
+              item.pct = Math.round((ev.loaded / ev.total) * 100);
+            }
           };
           xhr.onload = () => {
+            item.xhr = null;
+            if (item.state === "cancelled") { resolve(); return; }
             if (xhr.status >= 200 && xhr.status < 300) {
               item.pct = 100;
+              item.loaded = item.size || item.loaded;
               item.state = "done";
-              item.doneAt = Date.now();
-              toast(tt.value.uploaded, item.name, "ok");
-              load();
-              refreshUsage();
+              uploadSawSuccess = true;
             } else {
-              let msg = "HTTP " + xhr.status;
-              try {
-                const body = JSON.parse(xhr.responseText);
-                if (body && body.error) { msg = errText({ code: body.error.code, status: xhr.status, message: body.error.message }); }
-              } catch { /* keep default */ }
               item.state = "error";
-              item.doneAt = Date.now();
-              toast(tt.value.uploadFailed, item.name + ": " + msg, "err");
+              item.error = xhrError(xhr);
             }
             resolve();
           };
           xhr.onerror = () => {
-            item.state = "error";
-            item.doneAt = Date.now();
-            toast(tt.value.uploadFailed, item.name, "err");
+            item.xhr = null;
+            if (item.state !== "cancelled") {
+              item.state = "error";
+              item.error = tt.value.uploadFailed;
+            }
+            resolve();
+          };
+          xhr.onabort = () => {
+            item.xhr = null;
+            item.state = "cancelled";
             resolve();
           };
           xhr.send(item.file);
         });
+      }
+
+      function onWindowDragEnter(e) {
+        if (isInternalDragEvent(e)) return;
+        e.preventDefault();
+        if (dragTypes(e).indexOf("Files") < 0) return;
+        fileDragDepth++;
+        dragOver.value = true;
+      }
+      function onWindowDragOver(e) {
+        if (isInternalDragEvent(e)) {
+          if (internalDrag) movePile(e.clientX, e.clientY);
+          return;
+        }
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+        if (dragTypes(e).indexOf("Files") >= 0) dragOver.value = true;
+      }
+      function onWindowDragLeave(e) {
+        if (isInternalDragEvent(e)) return;
+        // 穿过子元素时 relatedTarget 还在文档里,这次 leave 不算离开窗口。
+        if (e.relatedTarget && document.documentElement.contains(e.relatedTarget)) return;
+        fileDragDepth = 0;
+        dragOver.value = false;
+      }
+      function onWindowDrop(e) {
+        if (isInternalDragEvent(e)) return;
+        e.preventDefault();
+        fileDragDepth = 0;
+        dragOver.value = false;
+        const dt = e.dataTransfer;
+        if (!dt) return;
+        const destDir = path.value;
+        const items = dt.items ? Array.from(dt.items) : [];
+        const entries = [];
+        let canWalk = false;
+        for (const it of items) {
+          if (it.kind && it.kind !== "file") continue;
+          if (typeof it.webkitGetAsEntry === "function") {
+            canWalk = true;
+            const ent = it.webkitGetAsEntry();
+            if (ent) entries.push(ent);
+          }
+        }
+        if (canWalk) {
+          ingestEntries(entries, destDir).catch(() => {});
+          return;
+        }
+        ingestPlainFiles(Array.from(dt.files || []), destDir, true);
       }
 
       // ---- 语言 / 主题 / 视口 ----
@@ -3747,8 +5038,8 @@
         if (!t) return;
         const dx = t.clientX - s.x, dy = t.clientY - s.y;
         if (preview.value.kind === "image" && pv.zoom > 1) return; // 放大后留给拖拽平移
-        // Office/3D 里横向滑动用于滚动/旋转,不抢成「上一个/下一个」。
-        if (["docx", "xlsx", "pptx", "model"].includes(preview.value.kind)) return;
+        // Office/3D 横向滑动用于滚动/旋转;Markdown 里宽表和图表也要留给自己。
+        if (["docx", "xlsx", "pptx", "model", "markdown"].includes(preview.value.kind)) return;
         if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.3) stepPreview(dx < 0 ? 1 : -1);
       }
 
@@ -3760,14 +5051,19 @@
       // ---- 全局键盘/点击 ----
       function onKey(e) {
         if (e.key === "Escape") {
+          if (gesture) { gesture.cancelled = true; gesture.active = false; endInternalDrag(); return; }
           if (dialog.value) return closeDialog();
           if (menu.value) return closeMenu();
           if (settingsOpen.value) return closeSettings();
+          if (preview.value && preview.value.kind === "markdown" && closeMermaidZoom()) return;
           if (preview.value) return closePreview();
-          if (selected.value) return select(null);
+          if (moveDlg.value) return closeMove();
+          if (selection.value.length) return clearSelection();
           return;
         }
         if (preview.value) {
+          // 图表放大时方向键不要切到下一个文件。
+          if (preview.value.kind === "markdown" && document.querySelector(".preview .md-mermaid.is-zoomed")) return;
           // PPTX/多页 TIFF:左右键翻页;XLSX:左右键交给表格选区;其余类型左右键切换文件。
           if (preview.value.decoded && preview.value.pages > 1) {
             if (e.key === "ArrowLeft") { e.preventDefault(); return decodedGo(-1); }
@@ -3800,11 +5096,12 @@
 
       function onHashChange() {
         const p = pathFromHash();
-        if (p !== path.value) { path.value = p; load(); }
+        if (p !== path.value) {
+          path.value = p;
+          clearSelection();
+          load();
+        }
       }
-
-      // 防止把文件拖到窗口空白处时浏览器直接打开它。
-      function preventWindowDrop(e) { e.preventDefault(); }
 
       onMounted(() => {
         document.documentElement.lang = lang.value;
@@ -3813,8 +5110,10 @@
         window.addEventListener("hashchange", onHashChange);
         window.addEventListener("resize", onResize);
         window.addEventListener("orientationchange", onResize);
-        window.addEventListener("dragover", preventWindowDrop);
-        window.addEventListener("drop", preventWindowDrop);
+        window.addEventListener("dragenter", onWindowDragEnter);
+        window.addEventListener("dragover", onWindowDragOver);
+        window.addEventListener("dragleave", onWindowDragLeave);
+        window.addEventListener("drop", onWindowDrop);
         if (window.matchMedia) {
           const mq = window.matchMedia("(prefers-color-scheme: dark)");
           if (mq.addEventListener) mq.addEventListener("change", onSchemeChange);
@@ -3828,22 +5127,29 @@
         icons, tt, session, sources, activeSource, canManageSources, settingsOpen, settingsMode, settingsLoading, settingsSaving,
         settingsList, settingsEditName, settingsHasSecret, settingsAdvancedOpen, settingsForm,
         settingsTesting, settingsTestState, settingsTestMessage,
-        path, entries, loading, error, search, listMode, selected,
-        dragOver, menu, dialog, picker, dlgInput, toasts, uploads, preview, quota, pv, version,
+        path, entries, loading, error, search, listMode, selected, selection,
+        selectionPreview, selectionPile, selectionSummary, selectionSizeLabel,
+        dragOver, menu, dialog, picker, folderPicker, dlgInput, toasts, jobs, preview, quota, pv, version,
+        dropHover, draggingPaths, crumbDropLabel, moveDlg, parentPath,
         docxHost, xlsxHost, pptxHost, modelCanvas, pdfFrame,
-        drawer, searchOpen, searchBox, theme, themeTitle, sidebarWidth, arcSideWidth, detailWidth, winW,
+        drawer, searchOpen, searchBox, theme, themeTitle, sidebarWidth, arcSideWidth, detailWidth, detailOpen, winW,
         atRoot, crumbs, filtered, previewables, previewIndex, usedPct, quotaClass, connClass, connText, canLink,
         arcRows, arcCrumbs, arcTopCrumb, arcTopTitle, canArcUp, arcTruncated, pdfScalePct, pdfViewerURL, onPdfLoad, pdfThumbnails,
         drawerMode, crumbCompact, tiny, coarse, versionLabel, bucketLabel, rootLabel, currentLabel,
         fmtSize, fmtTime, iconFor, thumbClass, badgeOf, kindLabel, pathLabel,
-        go, goUp, setListMode, reload, open, openPreview, select, switchSource, openSettings, closeSettings,
+        go, goUp, setListMode, reload, open, openPreview, select, isSelected, clearSelection, toggleSelect,
+        switchSource, openSettings, closeSettings,
         editSettingsSource, newSettingsSource, testSettingsConnection, saveSettingsSource, deleteSettingsSource, setDefaultSettingsSource, toggleSettingsSource,
-        onCardClick, onPressStart, cancelPress,
-        closePreview, stepPreview, zoom, resetZoom, toggleZoom, onWheel, onImgDown, onImgMove, onImgUp,
+        onCardClick, onPressStart, cancelPress, onCardPointerUp,
+        closePreview, stepPreview, zoom, resetZoom, toggleZoom, onWheel, onImgDown, onImgMove, onImgUp, onMarkdownClick,
         onTouchStart, onTouchEnd, toggleTheme, startSidebarResize, startArchiveResize, startDetailResize, pptxGo, previewGo, decodedGo, resetModelCamera, downloadArchiveEntry,
         downloadCurrent, arcOpen, arcBack, arcGoUp, arcGoCrumb, backToArchive, pdfGo, pdfZoom, pdfFit, pdfSearch,
-        downloadEntry, askMkdir, renameEntry, deleteEntry, copyLink, openMenu, runMenu,
-        pickFiles, onPicked, onDragOver, onDragLeave, onDrop, closeDialog, confirmDialog, toggleLang,
+        downloadEntry, askMkdir, renameEntry, deleteEntry, deleteSelection, copyLink, openMenu, runMenu,
+        moveOne, openMove, closeMove, confirmMove, chooseMoveDest, toggleMoveNode, moveRows, moveLead, canConfirmMove,
+        jobTitle, jobSummary, jobMeter, jobStateText, jobStateClass, xferClass, jobPct, canCancelJob, cancelJob, closeJobs,
+        onItemDragStart, onItemDragEnd, onItemDragOver, onItemDragLeave, onItemDrop,
+        onCrumbOver, onCrumbLeave, onCrumbDrop, dropTip, pickFolder, onFolderPicked, fmtSizeInt,
+        pickFiles, onPicked, closeDialog, confirmDialog, toggleLang,
       };
     },
   });

@@ -696,12 +696,15 @@ What you get in the browser:
 
 - **Browse**: thumbnail grid or list, breadcrumbs, per-folder search, sortable entries, and a usage
   bar driven by the same quota the other gateways enforce.
-- **Transfer**: drag-and-drop or picker uploads with a progress queue, streaming straight into the
-  core (no staging copy), and download of one file or a selection.
-- **Operate**: rename (files and directories), delete, new folder, and "copy link" — a CDN public
+- **Transfer**: drag-and-drop or picker uploads of files and folders, with one progress row,
+  streaming straight into the core (no staging copy), and download of a single file.
+- **Operate**: multi-select, then move the selection into another directory (the Move button, or a
+  drag onto a folder or a parent breadcrumb), rename (files and directories), delete, new folder,
+  and "copy link" — a CDN public
   URL when `cdn-domain` is configured, otherwise a presigned URL.
 - **Preview**: images (zoom/pan), video, audio, PDF (built-in PDF.js viewer with page, zoom, find and thumbnail sidebar),
-  CSV tables, Markdown, sandboxed HTML (scripts run and relative assets resolve against the
+  CSV tables, Markdown (tables, task lists, callouts, Mermaid diagrams and sandboxed page embeds),
+  sandboxed HTML (scripts run and relative assets resolve against the
   original folder, without gaining same-origin access to the app), syntax-highlighted source code
   and plain text; Office documents (DOCX/XLSX/XLSM/PPTX, with XLSX formula results; legacy
   .doc/.xls/.ppt prompt you to re-save), 3D models (GLB/GLTF/OBJ/STL), archives

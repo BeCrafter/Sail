@@ -19,6 +19,8 @@ no runtime dependencies (no Node, no npm, no CDN). They are served as-is by
 | `lib/ag-psd.bundle.js` | 27.0.0 | MIT | <https://github.com/Agamnentzar/ag-psd> |
 | `lib/heic2any.min.js` | 0.0.4 (libheif WASM) | MIT | <https://github.com/alexcorvi/heic2any> |
 | `lib/pdfjs/` | 6.2.108 | Apache-2.0 | <https://github.com/mozilla/pdf.js> |
+| `lib/mermaid.min.js` | 12.1.0 | MIT | <https://github.com/mermaid-js/mermaid> |
+| `lib/purify.min.js` | 3.4.16 | Apache-2.0 AND MPL-2.0 | <https://github.com/cure53/DOMPurify> |
 
 `lib/preview_xlsx.js`, `lib/preview_xlsx_images.js` and `lib/preview_docx_fonts.js`
 are Sail's own xlsx grid / OOXML image / DOCX CJK-font helpers (ported from the
@@ -31,15 +33,18 @@ keep the license header in the file, and update this table. The core UI only
 relies on the documented global APIs (`Vue.createApp`, `hljs.highlight`,
 `hljs.highlightAuto`, `hljs.getLanguage`); the lazy preview modules use the
 globals listed above (`docx`, `ExcelJS`, `JSZip`, `pptxPreview`, `echarts`,
-`pako`, `UTIF`, `agPsd`, `heic2any`) and the `three` ES module.
+`pako`, `UTIF`, `agPsd`, `heic2any`, `mermaid`, `DOMPurify`) and the `three` ES module.
 
 The Office/3D/decoder libraries above are **lazy-loaded** by `app.js` the first
-time a matching file is opened (`loadLib` / `loadModule`), so the initial page
-still ships only Vue, highlight.js and the app itself.
+time a matching file is opened (`loadLib` / `loadModule`). The initial page
+ships Vue, highlight.js, the Markdown renderer (`markdown.js`) and the app
+itself. Mermaid and DOMPurify stay off that path and load only when a preview
+contains a diagram.
 
 PDF rendering uses the vendored PDF.js viewer (`lib/pdfjs/web/viewer.html`) so
 the preview matches the Vanor app's page layout, search and selection behavior.
 `web/sail-pdf-theme.js` and `web/sail-pdf.css` are Sail's small theme/chrome
 adapters; the upstream viewer/build files are otherwise unmodified. Markdown is
-rendered by a small built-in renderer in `app.js` (escaped first, no raw HTML
-passthrough).
+rendered by `markdown.js`: text is escaped on the way out, and raw HTML is not
+passed through. Diagram SVG is produced by Mermaid in strict mode and sanitized
+with DOMPurify before insertion.
