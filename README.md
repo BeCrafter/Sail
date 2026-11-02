@@ -769,9 +769,12 @@ Some self-hosted S3-compatible services differ from standard AWS S3; the tool ad
 Releases go through GitHub Actions automation: pushing a tag like `vX.Y.Z` triggers cross-compilation + publish to npm, no local login needed.
 
 1. Add `NPM_TOKEN` (npm automation token with `@becrafter` scope publish permission) in the repo's **Settings → Secrets and variables → Actions**.
-2. Tag and push:
+2. Tag the current commit and push only that tag. The level defaults to `patch`; pass `minor` or `major` to bump those parts, or set `V` to an exact `X.Y.Z`:
    ```bash
-   git tag v0.1.0 && git push origin v0.1.0
+   make tag                 # v0.1.9 -> v0.1.10
+   make tag minor           # v0.1.9 -> v0.2.0
+   make tag major           # v0.1.9 -> v1.0.0
+   make tag V=0.2.0         # exact version
    ```
 3. After the workflow finishes, the 4 platform sub-packages + main package are published to `registry.npmjs.org`. You can also trigger it manually from the Actions page and fill in the version.
 

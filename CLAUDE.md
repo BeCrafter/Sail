@@ -12,7 +12,10 @@ sail 是一个 S3 对象存储 CLI(Go,单静态二进制,零运行时依赖),支
 make build              # 编译到 ./sail(带版本注入;直接 go build -o sail . 也行)
 make test               # go vet ./... + go test ./...(单测零外部依赖,无需凭证)
 make e2e                # 端到端验证(需真实凭证:复用 ~/.config/sail/config.yaml 或 SAIL_E2E_* 变量)
-make release VERSION=0.1.0   # 发布到 npm(本地需 npm login;CI 走 tag 触发)
+make tag                    # 给 HEAD 打下一个补丁 tag 并推送(CI 发布到 npm)
+make tag minor               # 升小版本;make tag major 升大版本
+make tag V=X.Y.Z            # 指定版本
+make release VERSION=0.1.0   # 不走 CI,本地直接发布到 npm(需 npm login)
 make release-dry VERSION=0.1.0  # 发布预演,不真发
 
 go test ./internal/vfs/s3fs -run TestName -v   # 跑单个测试

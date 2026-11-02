@@ -692,9 +692,12 @@ sail serve web --profile prod --prefix shared
 发布走 GitHub Actions 自动化:推送形如 `vX.Y.Z` 的 tag 即触发交叉编译 + 发布到 npm,无需本地登录。
 
 1. 在仓库 **Settings → Secrets and variables → Actions** 添加 `NPM_TOKEN`(npm automation token,需有 `@becrafter` scope 发布权)。
-2. 打 tag 并推送:
+2. 给当前提交打 tag 并只推送这个 tag。默认升补丁号,`minor`、`major` 分别升小版本和大版本,也可以用 `V` 指定 `X.Y.Z`:
    ```bash
-   git tag v0.1.0 && git push origin v0.1.0
+   make tag                 # v0.1.9 -> v0.1.10
+   make tag minor           # v0.1.9 -> v0.2.0
+   make tag major           # v0.1.9 -> v1.0.0
+   make tag V=0.2.0         # 指定版本
    ```
 3. workflow 跑完,4 个平台子包 + 主包即发布到 `registry.npmjs.org`。也可在 Actions 页面手动触发并填版本号。
 
