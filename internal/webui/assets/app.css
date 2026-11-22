@@ -817,6 +817,9 @@ body.moving .card, body.moving .card:hover { transform: none; transition: none; 
 .preview .stage .frame-wrap.pdf-frame iframe { border-radius: 0; background: var(--bg-sunken); }
 /* HTML 与 Markdown 一样按阅读宽度居中,不在宽屏上铺满整行。 */
 .preview .stage .frame-wrap.html-frame { width: min(100%, 960px); max-width: 960px; margin: 0 auto; }
+/* 用户主动切换的宽屏模式:默认仍是各类型的阅读宽度(HTML 960 / Markdown 900)。 */
+.preview .stage:not(.arc-split) > .frame-wrap.html-frame.wide,
+.preview .stage:not(.arc-split) > .md.wide { width: 100%; max-width: none; margin: 0; }
 .preview .stage .code-box {
   width: min(100%, 960px); max-width: 960px; height: 100%; margin: 0 auto; overflow: auto; padding: 14px 18px;
   background: var(--surface-page); font: 12.5px/1.65 var(--mono); color: var(--fg); text-align: left;
@@ -961,6 +964,29 @@ body.moving .card, body.moving .card:hover { transform: none; transition: none; 
 [data-theme="dark"] .preview .stage:not(.arc-split) > .frame-wrap.html-frame {
   box-shadow: -14px 0 26px -20px rgba(0, 0, 0, 0.8), 14px 0 26px -20px rgba(0, 0, 0, 0.7);
 }
+
+/* 预览沉浸态:工具栏与翻页箭头让位,HTML 舞台贴边铺满。
+   布局挂状态类(原生全屏只是增强):iOS Safari 没有元素级全屏时同样可用。
+   规则放在上面的阴影之后,同特异性下靠顺序覆盖 box-shadow。 */
+.preview.is-fs { background: #000; backdrop-filter: none; }
+.preview.is-fs .preview-top { display: none; }
+.preview.is-fs .pv-nav { display: none; }
+.preview.is-fs .stage { background: #000; }
+.preview.is-fs .stage:not(.arc-split) > .frame-wrap.html-frame {
+  width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none;
+}
+.preview.is-fs .stage .frame-wrap.html-frame iframe { border-radius: 0; background: #000; }
+/* 全屏强制铺满:阅读类内容不再受 960/900 列宽限制(宽/窄状态在退出后恢复)。 */
+.preview.is-fs .stage:not(.arc-split) > .code-box,
+.preview.is-fs .stage:not(.arc-split) > .table-wrap,
+.preview.is-fs .stage:not(.arc-split) > .md {
+  width: 100%; max-width: none; margin: 0;
+}
+/* 原生全屏下浏览器会把元素提升到 top layer,补一层兜底背景。
+   前缀选择器分开写:不识别的那条被丢弃时不影响另一条。 */
+.preview:fullscreen { background: #000; }
+.preview:-webkit-full-screen { background: #000; }
+.preview::backdrop { background: #000; }
 
 /* ---------- Office / 3D 预览 ---------- */
 .preview .stage .pv-office {
@@ -1220,6 +1246,16 @@ body.moving .card, body.moving .card:hover { transform: none; transition: none; 
 .pv-nav.left { left: 14px; }
 .pv-nav.right { right: 14px; }
 .pv-nav svg { width: 20px; height: 20px; display: block; }
+
+/* 全屏时工具栏隐藏,退出按钮常驻右上角;低透明度不挡演示内容。 */
+.preview .pv-fs-exit {
+  position: absolute; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right));
+  z-index: 20; opacity: .4; transition: opacity var(--dur);
+}
+.preview .pv-fs-exit:hover, .preview .pv-fs-exit:focus-visible { opacity: 1; }
+/* 全屏背景恒为黑色(与主题无关),按钮用浅色描边保证可见。 */
+.preview.is-fs .pv-fs-exit { color: #fff; border-color: rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.35); }
+.preview.is-fs .pv-fs-exit:hover { background: rgba(255, 255, 255, 0.16); }
 
 /* ---------- Toast / 上传队列 ---------- */
 /* 通知放在左下角(避开右侧详情面板的动作条),并且不吃点击 —— 它们只是提示。 */

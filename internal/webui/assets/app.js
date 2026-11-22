@@ -40,7 +40,7 @@
       cancel: "取消", confirm: "确定", save: "保存",
       deleted: "已删除", renamed: "已重命名", created: "已创建", copied: "链接已复制", 
       uploadFailed: "上传失败", uploading: "上传中", uploaded: "上传完成", 
-      close: "关闭", prev: "上一个", next: "下一个", zoomIn: "放大", zoomOut: "缩小", reset: "重置", fitWidth: "适应宽度", findInPDF: "在 PDF 中查找", pdfThumbnails: "缩略图",
+      close: "关闭", prev: "上一个", next: "下一个", zoomIn: "放大", zoomOut: "缩小", reset: "重置", fitWidth: "适应宽度", findInPDF: "在 PDF 中查找", pdfThumbnails: "缩略图", fullscreen: "全屏", exitFullscreen: "退出全屏", wideMode: "宽屏显示", readingWidth: "阅读宽度",
       noPreview: "该文件暂时无法预览", unsupportedPreview: "此格式暂不支持在线预览,可先下载查看",
       mediaError: "无法播放此视频或音频,可能是文件损坏,或浏览器不支持该编码",
       previewFailed: "预览加载失败", loadingPreview: "正在加载预览…",
@@ -111,7 +111,7 @@
       cancel: "Cancel", confirm: "Confirm", save: "Save",
       deleted: "Deleted", renamed: "Renamed", created: "Created", copied: "Link copied",
       uploadFailed: "Upload failed", uploading: "Uploading", uploaded: "Uploaded",
-      close: "Close", prev: "Previous", next: "Next", zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Reset", fitWidth: "Fit width", findInPDF: "Find in PDF", pdfThumbnails: "Page thumbnails",
+      close: "Close", prev: "Previous", next: "Next", zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Reset", fitWidth: "Fit width", findInPDF: "Find in PDF", pdfThumbnails: "Page thumbnails", fullscreen: "Fullscreen", exitFullscreen: "Exit fullscreen", wideMode: "Wide view", readingWidth: "Reading width",
       noPreview: "This file cannot be previewed", unsupportedPreview: "Preview is not available for this format; download it instead",
       mediaError: "Cannot play this video or audio. The file may be damaged or use a codec this browser does not support.",
       previewFailed: "Failed to load preview", loadingPreview: "Loading preview…",
@@ -204,6 +204,9 @@
     zoomOut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.5-3.5"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4v6h6"/><path d="M4.5 13a8 8 0 1 0 1.8-6.4L4 10"/></svg>',
     thumbnails: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="18" rx="1.2"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+    collapse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>',
+    widen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg>',
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.11-.75.41-1.27.74-1.56-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.42.36.79 1.08.79 2.18 0 1.57-.01 2.84-.01 3.23 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>',
     language: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -1272,7 +1275,7 @@
   </div>
 
   <!-- 预览 -->
-  <div v-if="preview" class="preview">
+  <div v-if="preview" class="preview" ref="previewRoot" :class="{ 'is-fs': isFullscreen }">
     <div class="preview-top">
       <button class="pbtn" v-if="preview.arc && (preview.arcEntry || canArcUp)" :title="preview.arcEntry ? tt.archiveBack : tt.archiveUp" @click="arcBack" v-html="icons.chevronLeft"></button>
       <div v-if="preview.arc" ref="arcTopCrumb" class="nm arc-top-crumb" :title="arcTopTitle">
@@ -1307,6 +1310,8 @@
       <button class="pbtn" v-if="preview.kind === 'model'" :title="tt.resetView" @click="resetModelCamera" v-html="icons.reset"></button>
       <button class="pbtn" v-if="preview.kind === 'image'" :title="tt.zoomOut" @click="zoom(0.8)" v-html="icons.zoomOut"></button>
       <button class="pbtn" v-if="preview.kind === 'image'" :title="tt.zoomIn" @click="zoom(1.25)" v-html="icons.zoomIn"></button>
+      <button class="pbtn" v-if="(preview.kind === 'html' || preview.kind === 'markdown') && !preview.arc" :class="{ on: previewWide }" :title="previewWide ? tt.readingWidth : tt.wideMode" :aria-pressed="previewWide" @click="togglePreviewWide" v-html="icons.widen"></button>
+      <button class="pbtn" v-if="!preview.arc && !preview.message && preview.kind !== 'none'" :title="isFullscreen ? tt.exitFullscreen : tt.fullscreen" :aria-pressed="isFullscreen" @click="togglePreviewFullscreen" v-html="isFullscreen ? icons.collapse : icons.expand"></button>
       <button class="pbtn" v-if="canLink && !preview.arcEntry" :title="tt.copyLink" @click="copyLink(preview.entry)" v-html="icons.link"></button>
       <button class="pbtn" :title="tt.download" @click="downloadCurrent"><span v-html="icons.download"></span></button>
       <button class="pbtn" :title="tt.close" @click="closePreview" v-html="icons.close"></button>
@@ -1314,7 +1319,7 @@
 
     <div class="stage" :style="{ '--arc-side-w': arcSideWidth + 'px' }" :class="{ light: preview.kind !== 'image' || !!preview.arc, 'arc-split': !!preview.arc, 'arc-previewing': !!(preview.arc && preview.arcEntry) }" @wheel="onWheel"
          @touchstart.passive="onTouchStart" @touchend="onTouchEnd" @dblclick="preview.kind === 'image' && toggleZoom()"
-         @click.self="closePreview">
+         @click.self="onStageSelfClick">
       <aside class="pv-archive-side" v-if="preview.arc">
         <div class="pv-archive-list">
           <div v-for="(e, i) in arcRows" :key="i" class="pv-archive-row" tabindex="0"
@@ -1369,11 +1374,13 @@
       <div class="frame-wrap pdf-frame" v-else-if="preview.kind === 'pdf' && preview.url">
         <iframe ref="pdfFrame" :src="pdfViewerURL(preview.url)" :title="preview.entry.name" @load="onPdfLoad"></iframe>
       </div>
-      <div class="frame-wrap html-frame" v-else-if="preview.kind === 'html'">
+      <div class="frame-wrap html-frame" v-else-if="preview.kind === 'html'" :class="{ wide: previewWide }">
         <iframe v-if="preview.htmlSrcdoc" :srcdoc="preview.htmlSrcdoc"
                 sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+                allowfullscreen allow="fullscreen"
                 :title="preview.entry.name"></iframe>
         <iframe v-else-if="preview.url" :src="preview.url" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+                allowfullscreen allow="fullscreen"
                 :title="preview.entry.name"></iframe>
       </div>
       <div class="pv-office docx" v-else-if="preview.kind === 'docx'" ref="docxHost"></div>
@@ -1393,7 +1400,7 @@
       <div class="code-box" v-else-if="preview.kind === 'text' || preview.kind === 'md'">
         <div class="line" v-for="(l, i) in preview.lines" :key="i"><span v-if="!preview.arc" class="ln">{{ i + 1 }}</span>{{ l }}</div>
       </div>
-      <div class="md" v-else-if="preview.kind === 'markdown'" v-html="preview.html" @click="onMarkdownClick"></div>
+      <div class="md" v-else-if="preview.kind === 'markdown'" :class="{ wide: previewWide }" v-html="preview.html" @click="onMarkdownClick"></div>
       <div class="pv-empty" v-else-if="preview.kind === 'none'">
         <div class="empty-ico" v-html="icons.warn"></div>
         <div>{{ tt.unsupportedPreview }}</div>
@@ -1408,6 +1415,7 @@
 
     <button class="pv-nav left" v-if="!preview.arc && !preview.arcEntry && previewIndex > 0 && preview.kind !== 'pptx' && !(preview.decoded && preview.pages > 1)" :title="tt.prev" @click="stepPreview(-1)" v-html="icons.chevronLeft"></button>
     <button class="pv-nav right" v-if="!preview.arc && !preview.arcEntry && previewIndex >= 0 && previewIndex < previewables.length - 1 && preview.kind !== 'pptx' && !(preview.decoded && preview.pages > 1)" :title="tt.next" @click="stepPreview(1)" v-html="icons.chevronRight"></button>
+    <button class="pbtn pv-fs-exit" v-if="isFullscreen" :title="tt.exitFullscreen" :aria-label="tt.exitFullscreen" @click="exitPreviewFullscreen" v-html="icons.collapse"></button>
   </div>
 
   <!-- Toast -->
@@ -1500,6 +1508,13 @@
       const folderPicker = ref(null);
       const lang = ref(localStorage.getItem("sail.lang") || (String(navigator.language || "").toLowerCase().startsWith("zh") ? "zh-CN" : "en"));
       const preview = ref(null);
+      const previewRoot = ref(null);
+      // 预览沉浸态:优先浏览器原生全屏,不支持(如 iOS Safari)或请求被拒时
+      // 退化为只隐藏工具栏的 CSS 铺满;fullscreenchange 是状态的唯一可信来源。
+      const isFullscreen = ref(false);
+      let fsExitAt = 0;
+      // 宽屏偏好跨 HTML/Markdown 共享;没选过时按类型默认(两者默认阅读宽度)。
+      const previewWide = ref((() => { try { return localStorage.getItem("sail.previewWide") === "1"; } catch { return false; } })());
       const pv = reactive({ zoom: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0, ox: 0, oy: 0 });
       // Office / 3D 预览的挂载点与运行时资源(同一时间只可能有一个预览打开)。
       const docxHost = ref(null);
@@ -4017,7 +4032,63 @@
         }, 80);
       }
 
+      // ---- 预览宽窄 / 全屏 ----
+      function togglePreviewWide() {
+        previewWide.value = !previewWide.value;
+        try { localStorage.setItem("sail.previewWide", previewWide.value ? "1" : "0"); } catch { /* 隐私模式忽略 */ }
+      }
+
+      function fsElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+
+      function exitPreviewFullscreen() {
+        isFullscreen.value = false;
+        if (!fsElement()) return;
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        try {
+          const p = exit && exit.call(document);
+          if (p && p.catch) p.catch(() => {});
+        } catch { /* ignore */ }
+      }
+
+      function canPreviewFullscreen(p) {
+        return !!p && !p.arc && !p.message && p.kind !== "none";
+      }
+
+      function togglePreviewFullscreen() {
+        const p = preview.value;
+        if (!canPreviewFullscreen(p)) return;
+        if (isFullscreen.value || fsElement()) return exitPreviewFullscreen();
+        // 先切 CSS 沉浸布局;原生全屏只是增强,失败时页面也已经铺满。
+        isFullscreen.value = true;
+        const el = previewRoot.value;
+        const req = el && (el.requestFullscreen || el.webkitRequestFullscreen);
+        if (!req) return;
+        try {
+          const p2 = req.call(el, { navigationUI: "hide" });
+          if (p2 && p2.catch) p2.catch(() => {});
+        } catch { /* ignore */ }
+      }
+
+      function onFullscreenChange() {
+        const active = !!fsElement();
+        isFullscreen.value = active;
+        if (!active) fsExitAt = Date.now();
+      }
+
+      // 全屏下误点舞台空白不要把预览关掉(演示时一次误触会中断整个讲解)。
+      function onStageSelfClick() {
+        if (!isFullscreen.value) closePreview();
+      }
+
+      // 压缩包依赖顶部目录导航;进入压缩包(或预览结束)时退出全屏,避免工具栏一直隐藏。
+      watch(() => !!(preview.value && preview.value.arc), (arc) => {
+        if (isFullscreen.value && arc) exitPreviewFullscreen();
+      });
+
       function closePreview() {
+        exitPreviewFullscreen();
         previewToken += 1;
         disposePreviewResources();
         preview.value = null;
@@ -5249,6 +5320,10 @@
           if (menu.value) return closeMenu();
           if (settingsOpen.value) return closeSettings();
           if (preview.value && preview.value.kind === "markdown" && closeMermaidZoom()) return;
+          if (isFullscreen.value || fsElement()) { e.preventDefault(); return exitPreviewFullscreen(); }
+          // 浏览器原生退出全屏后,同一次 Esc 的 keydown 可能才到达页面:
+          // 短冷却内不要再把它当成「关闭预览」。
+          if (Date.now() - fsExitAt < 400) return;
           if (preview.value) return closePreview();
           if (moveDlg.value) return closeMove();
           if (selection.value.length) return clearSelection();
@@ -5269,6 +5344,9 @@
           } else {
             if (e.key === "ArrowLeft") { e.preventDefault(); return stepPreview(-1); }
             if (e.key === "ArrowRight") { e.preventDefault(); return stepPreview(1); }
+          }
+          if ((e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+            if (canPreviewFullscreen(preview.value)) { e.preventDefault(); return togglePreviewFullscreen(); }
           }
           if (preview.value.kind === "image") {
             if (e.key === "+" || e.key === "=") { e.preventDefault(); return zoom(1.25); }
@@ -5299,6 +5377,8 @@
       onMounted(() => {
         document.documentElement.lang = lang.value;
         window.addEventListener("keydown", onKey);
+        document.addEventListener("fullscreenchange", onFullscreenChange);
+        document.addEventListener("webkitfullscreenchange", onFullscreenChange);
         window.addEventListener("click", onDocClick);
         window.addEventListener("hashchange", onHashChange);
         window.addEventListener("resize", onResize);
@@ -5324,7 +5404,7 @@
         selectionPreview, selectionPile, selectionSummary, selectionSizeLabel,
         dragOver, menu, dialog, picker, folderPicker, dlgInput, toasts, jobs, preview, quota, pv, version,
         dropHover, draggingPaths, crumbDropLabel, moveDlg, parentPath,
-        docxHost, xlsxHost, pptxHost, modelCanvas, pdfFrame,
+        docxHost, xlsxHost, pptxHost, modelCanvas, pdfFrame, previewRoot, isFullscreen, previewWide,
         drawer, searchOpen, searchBox, theme, themeTitle, sidebarWidth, arcSideWidth, detailWidth, detailOpen, winW,
         atRoot, crumbs, filtered, previewables, previewIndex, usedPct, quotaClass, connClass, connText, canLink,
         arcRows, arcCrumbs, arcTopCrumb, arcTopTitle, canArcUp, arcTruncated, pdfScalePct, pdfViewerURL, onPdfLoad, pdfThumbnails,
@@ -5336,6 +5416,7 @@
         editSettingsSource, newSettingsSource, testSettingsConnection, saveSettingsSource, deleteSettingsSource, setDefaultSettingsSource, toggleSettingsSource,
         onCardClick, onPressStart, cancelPress, onCardPointerUp,
         closePreview, stepPreview, zoom, resetZoom, toggleZoom, onWheel, onImgDown, onImgMove, onImgUp, onMarkdownClick,
+        togglePreviewWide, togglePreviewFullscreen, exitPreviewFullscreen, onStageSelfClick,
         onTouchStart, onTouchEnd, toggleTheme, startSidebarResize, startArchiveResize, startDetailResize, pptxGo, previewGo, decodedGo, resetModelCamera, downloadArchiveEntry,
         downloadCurrent, arcOpen, arcBack, arcGoUp, arcGoCrumb, backToArchive, pdfGo, pdfZoom, pdfFit, pdfSearch,
         downloadEntry, askMkdir, renameEntry, deleteEntry, deleteSelection, copyLink, openMenu, runMenu,

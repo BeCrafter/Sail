@@ -704,11 +704,13 @@ What you get in the browser:
   URL when `cdn-domain` is configured, otherwise a presigned URL.
 - **Preview**: images (zoom/pan), video, audio, PDF (built-in PDF.js viewer with page, zoom, find and thumbnail sidebar),
   CSV tables, Markdown (tables, task lists, callouts, Mermaid diagrams and sandboxed page embeds),
-  sandboxed HTML (scripts run and relative assets resolve against the
-  original folder, without gaining same-origin access to the app), syntax-highlighted source code
+  sandboxed HTML (scripts run, relative assets resolve against the original folder, reading width by
+  default with an optional wide view, without gaining same-origin access to the app), syntax-highlighted source code
   and plain text; Office documents (DOCX/XLSX/XLSM/PPTX, with XLSX formula results; legacy
   .doc/.xls/.ppt prompt you to re-save), 3D models (GLB/GLTF/OBJ/STL), archives
   (ZIP/TAR/TAR.GZ/TGZ/GZ with a left directory pane and right-hand preview of supported entries; nested archives can be entered layer by layer), PSD, multi-page TIFF and HEIC/HEIF.
+  HTML and Markdown switch between reading and wide layouts, and every preview except archives can
+  be viewed fullscreen.
   The parsers are lazy-loaded, so the first page still ships only the UI itself; formats without a
   preview (e.g. RAR/7z) fall back to a download button.
 

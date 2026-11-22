@@ -273,7 +273,7 @@ sail serve web --profile prod --prefix shared --user alice --password '***'
   parent breadcrumb), rename (files and directories), delete, new folder, and copy link (CDN public URL when
   `cdn-domain` is set, otherwise a presigned URL).
 - **Preview** images (zoom/pan), video, audio, PDF (built-in PDF.js viewer with page, zoom, find and thumbnail sidebar), CSV, Markdown (tables, task lists, callouts, Mermaid diagrams and sandboxed page embeds), sandboxed HTML with
-  working scripts and relative assets, highlighted source code and plain text. Office documents
+  working scripts and relative assets, highlighted source code and plain text. HTML and Markdown switch between reading and wide layouts, and every preview except archives can go fullscreen. Office documents
   (DOCX/XLSX/XLSM/PPTX), 3D models (GLB/GLTF/OBJ/STL), ZIP/TAR/TAR.GZ/TGZ/GZ archives (left directory pane,
   right-hand preview of supported entries, and nested archives), PSD, multi-page TIFF and
   HEIC/HEIF are supported inline; parsers load on demand, and formats without a preview fall back
