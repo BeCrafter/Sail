@@ -101,6 +101,90 @@ func TestWebMultiHandlerRejectsMissingSource(t *testing.T) {
 	}
 }
 
+func TestWebMultiHandlerSourceRawRoutesByPath(t *testing.T) {
+	alpha := fakeWebSource("alpha", "bucket-a", "alpha", true)
+	var gotPath, gotQuery string
+	beta := &webSource{
+		id:        sourceID("beta"),
+		name:      "beta",
+		available: true,
+		handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath, gotQuery = r.URL.Path, r.URL.RawQuery
+			fmt.Fprint(w, "beta")
+		}),
+	}
+	h := newWebMultiHandler([]*webSource{alpha, beta}, "alpha", nil)
+
+	req := httptest.NewRequest(http.MethodGet,
+		"/api/source/"+sourceID("beta")+"/raw/site/%E5%B7%A5%E4%BD%9C/deck.css?sail-preview=1&theme=dark", nil)
+	// Cookie 指向 alpha;路径里的 beta 必须优先,否则沙箱 iframe 的
+	// 子资源(没有 Cookie)会被默认源兜底。
+	req.AddCookie(&http.Cookie{Name: sailSourceCookie, Value: sourceID("alpha")})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "beta" {
+		t.Fatalf("status/body = %d/%q,期望 200/beta", rec.Code, rec.Body.String())
+	}
+	if gotPath != "/api/raw/site/工作/deck.css" {
+		t.Fatalf("rewritten path = %q", gotPath)
+	}
+	if gotQuery != "sail-preview=1&theme=dark" {
+		t.Fatalf("query = %q", gotQuery)
+	}
+}
+
+func TestWebMultiHandlerSourceRawRejectsBadTargets(t *testing.T) {
+	alpha := fakeWebSource("alpha", "bucket-a", "alpha", true)
+	broken := fakeWebSource("broken", "bucket-c", "broken", false)
+	h := newWebMultiHandler([]*webSource{alpha, broken}, "alpha", nil)
+
+	cases := []struct {
+		name, target string
+	}{
+		{"unknown source", "/api/source/" + sourceID("missing") + "/raw/a.css"},
+		{"unavailable source", "/api/source/" + sourceID("broken") + "/raw/a.css"},
+		{"not raw", "/api/source/" + sourceID("alpha") + "/notraw/a.css"},
+		{"missing raw slash", "/api/source/" + sourceID("alpha") + "/raw"},
+		{"empty id", "/api/source//raw/a.css"},
+	}
+	for _, c := range cases {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, c.target, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s: status = %d,期望 404", c.name, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), `"source_error"`) {
+			t.Errorf("%s: body = %q,期望 source_error", c.name, rec.Body.String())
+		}
+	}
+}
+
+func TestSplitSourceRawPath(t *testing.T) {
+	cases := []struct {
+		target  string
+		id      string
+		logical string
+		ok      bool
+	}{
+		{"/api/source/abc/raw/site/a.css", "abc", "/site/a.css", true},
+		{"/api/source/abc/raw/", "abc", "/", true},
+		{"/api/source/abc/raw/../x", "abc", "/../x", true}, // 由内层 logicalPath 拒绝
+		{"/api/source/abc/raw", "", "", false},
+		{"/api/source/abc/file", "", "", false},
+		{"/api/source/abc", "", "", false},
+		{"/api/sources", "", "", false},
+		{"/api/source//raw/a.css", "", "", false},
+	}
+	for _, c := range cases {
+		id, logical, ok := splitSourceRawPath(c.target)
+		if id != c.id || logical != c.logical || ok != c.ok {
+			t.Errorf("splitSourceRawPath(%q) = %q, %q, %v; 期望 %q, %q, %v",
+				c.target, id, logical, ok, c.id, c.logical, c.ok)
+		}
+	}
+}
+
 func TestWebMultiHandlerReloadSources(t *testing.T) {
 	h := newWebMultiHandler([]*webSource{fakeWebSource("alpha", "bucket-a", "alpha", true)}, "alpha", nil)
 	h.reload = func() ([]*webSource, string, error) {

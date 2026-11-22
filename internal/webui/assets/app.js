@@ -380,6 +380,17 @@
     return "/api/raw" + String(p || "/").split("/").map(encodeURIComponent).join("/");
   }
 
+  // 预览 iframe 没有 allow-same-origin,文档进入不透明源后,子资源请求是
+  // 跨站且不带 SameSite Cookie,多数据源会回落默认源。把源 id 写进路径,
+  // 相对 CSS/JS/图片才能继续落到当前源。旧服务/无数据源时退回 Cookie 路由。
+  // sourceId 由 setup() 传入(activeSource 只在 setup 作用域内)。
+  function previewRawURL(p, sourceId) {
+    const base = sourceId
+      ? "/api/source/" + encodeURIComponent(sourceId) + "/raw"
+      : "/api/raw";
+    return base + String(p || "/").split("/").map(encodeURIComponent).join("/");
+  }
+
   // Markdown 里的相对图片/链接,按文件所在目录解析到 /api/raw。
   // `..` 不能走出用户空间的根;解码后的 `..` 同样算穿越。
   function resolveMarkdownDest(dir, dest) {
@@ -2526,7 +2537,7 @@
         // sail-preview=1 让服务端只在预览时注入滚动条样式(不改原文件);
         // theme 用于让 iframe 内部的滚动条与应用主题保持一致。
         if (kind === "html") {
-          preview.value.url = rawURL(it.path) + "?sail-preview=1&theme=" + encodeURIComponent(theme.value);
+          preview.value.url = previewRawURL(it.path, activeSource.value) + "?sail-preview=1&theme=" + encodeURIComponent(theme.value);
           return;
         }
 

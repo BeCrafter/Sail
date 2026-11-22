@@ -21,6 +21,11 @@ import (
 // base64url 编码,避免 profile 名里的特殊字符破坏 Cookie 语法。
 const sailSourceCookie = "sail_source"
 
+// sourceRawPrefix 是沙箱 HTML 预览的 source-scoped 资源前缀:
+// /api/source/<id>/raw/<逻辑路径>。预览 iframe 没有 allow-same-origin,
+// 子资源请求是跨站且不带 SameSite Cookie,只能靠路径选源。
+const sourceRawPrefix = "/api/source/"
+
 // webSource 是一个可切换的数据源:一个 profile → 一套已装配好的网关。
 // runtime 必须持有引用,否则其 S3 client / 目录缓存会被 GC 回收。
 type webSource struct {
@@ -170,6 +175,44 @@ func (h *webMultiHandler) selected(r *http.Request) *webSource {
 	return def
 }
 
+// splitSourceRawPath 解析 /api/source/<id>/raw/<逻辑路径>。
+// ok=false 表示形状不匹配;逻辑路径保持以 "/" 开头,交给内层 /api/raw 校验。
+func splitSourceRawPath(p string) (id, logical string, ok bool) {
+	rest, found := strings.CutPrefix(p, sourceRawPrefix)
+	if !found {
+		return "", "", false
+	}
+	id, tail, found := strings.Cut(rest, "/")
+	if !found || id == "" {
+		return "", "", false
+	}
+	logical, found = strings.CutPrefix(tail, "raw/")
+	if !found {
+		return "", "", false
+	}
+	return id, "/" + logical, true
+}
+
+// handleSourceRaw 按路径里的数据源 id 转发到对应网关,不再依赖 Cookie。
+// 鉴权由目标源的 webfs.Server 自己完成(外层 authorized 只校验默认源)。
+func (h *webMultiHandler) handleSourceRaw(w http.ResponseWriter, r *http.Request) {
+	id, logical, ok := splitSourceRawPath(r.URL.Path)
+	if !ok {
+		writeSourceJSONError(w, http.StatusNotFound, "unknown API path")
+		return
+	}
+	h.mu.RLock()
+	s := h.byID[id]
+	h.mu.RUnlock()
+	if s == nil || !s.available || s.handler == nil {
+		writeSourceJSONError(w, http.StatusNotFound, "data source not found")
+		return
+	}
+	r.URL.Path = "/api/raw" + logical
+	r.URL.RawPath = ""
+	s.handler.ServeHTTP(w, r)
+}
+
 func (h *webMultiHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch strings.TrimSuffix(r.URL.Path, "/") {
 	case "/api/sources":
@@ -189,6 +232,13 @@ func (h *webMultiHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "/api/settings/test":
 		h.handleSettingsTest(w, r)
+		return
+	}
+
+	// 沙箱 HTML 预览的子资源不带 Cookie,必须由路径里的源 id 决定数据源。
+	// 放在精确路由之后、通用 /api/ 转发之前,避免被默认源兜底。
+	if strings.HasPrefix(r.URL.Path, sourceRawPrefix) {
+		h.handleSourceRaw(w, r)
 		return
 	}
 
