@@ -77,6 +77,7 @@ func TestHandlerServesAssetsWithTypes(t *testing.T) {
 		{"/lib/UTIF.js", "text/javascript"},
 		{"/lib/ag-psd.bundle.js", "text/javascript"},
 		{"/lib/heic2any.min.js", "text/javascript"},
+		{"/lib/qrcode.js", "text/javascript"},
 		{"/lib/preview_xlsx.js", "text/javascript"},
 		{"/lib/preview_xlsx_formula.js", "text/javascript"},
 	}

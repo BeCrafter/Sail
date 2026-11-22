@@ -523,13 +523,34 @@ body.moving .card, body.moving .card:hover { transform: none; transition: none; 
 .detail-body { padding: 8px 12px; flex: 1; overflow-y: auto; min-height: 0; }
 .detail-body .kv { padding: 7px 0; border-bottom: 1px solid var(--line); }
 .detail-body .kv .k { color: var(--fg-dim); }
-.link-row {
-  display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 8px 9px; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--bg-input); font-size: 11.5px; cursor: pointer; color: var(--fg-dim);
+/* 外链区:第一行 URL,第二行三个等宽动作。 */
+.url-box {
+  margin-top: 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg-input); overflow: hidden;
 }
-.link-row:hover { border-color: var(--line-strong); color: var(--fg); }
-.link-row .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-row svg { width: 14px; height: 14px; flex: none; }
+.url-text {
+  display: block; width: 100%; height: 34px; padding: 0 10px;
+  border: 0; background: transparent; color: var(--fg);
+  font: 400 11.5px var(--font); outline: none; text-overflow: ellipsis;
+}
+.url-text::placeholder { color: var(--fg-faint); }
+.url-text:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.url-actions { display: flex; border-top: 1px solid var(--line); }
+.url-act {
+  appearance: none; flex: 1; min-width: 0; padding: 7px 4px;
+  border: 0; background: transparent; color: var(--fg-dim);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font: 500 11px var(--font); cursor: pointer;
+}
+.url-act + .url-act { border-left: 1px solid var(--line); }
+.url-act:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
+.url-act:disabled { opacity: .45; cursor: default; }
+.url-act svg { width: 15px; height: 15px; display: block; }
+.qr-dialog { text-align: center; }
+.qr-canvas { display: block; margin: 4px auto 10px; border-radius: 6px; }
+.qr-dialog .qr-hint { color: var(--fg-faint); font-size: 11.5px; margin: 0 0 8px; }
+.qr-dialog .qr-url { font: 500 11px var(--mono); color: var(--fg-dim); margin: 0 0 4px; word-break: break-all; }
+.qr-dialog .actions { justify-content: center; }
 .detail-footer {
   flex: none; display: flex; flex-direction: column; gap: 7px;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));

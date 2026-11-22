@@ -21,6 +21,7 @@ no runtime dependencies (no Node, no npm, no CDN). They are served as-is by
 | `lib/pdfjs/` | 6.2.108 | Apache-2.0 | <https://github.com/mozilla/pdf.js> |
 | `lib/mermaid.min.js` | 12.1.0 | MIT | <https://github.com/mermaid-js/mermaid> |
 | `lib/purify.min.js` | 3.4.16 | Apache-2.0 AND MPL-2.0 | <https://github.com/cure53/DOMPurify> |
+| `lib/qrcode.js` | 1.4.4 | MIT | <https://github.com/kazuhikoarase/qrcode-generator> |
 
 `lib/preview_xlsx.js`, `lib/preview_xlsx_images.js` and `lib/preview_docx_fonts.js`
 are Sail's own xlsx grid / OOXML image / DOCX CJK-font helpers (ported from the
@@ -33,7 +34,7 @@ keep the license header in the file, and update this table. The core UI only
 relies on the documented global APIs (`Vue.createApp`, `hljs.highlight`,
 `hljs.highlightAuto`, `hljs.getLanguage`); the lazy preview modules use the
 globals listed above (`docx`, `ExcelJS`, `JSZip`, `pptxPreview`, `echarts`,
-`pako`, `UTIF`, `agPsd`, `heic2any`, `mermaid`, `DOMPurify`) and the `three` ES module.
+`pako`, `UTIF`, `agPsd`, `heic2any`, `mermaid`, `DOMPurify`, `qrcode`) and the `three` ES module.
 
 The Office/3D/decoder libraries above are **lazy-loaded** by `app.js` the first
 time a matching file is opened (`loadLib` / `loadModule`). The initial page

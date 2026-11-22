@@ -72,6 +72,7 @@
       invalid: "请求参数不合法", internal: "服务端内部错误", unauthorized: "需要登录",
       chunked: "该文件以分片方式存储,外链会返回 manifest,请直接在本页下载",
       publicLink: "公开链接", presignLink: "预签名链接", linkUnavailable: "未配置 CDN / 预签名能力",
+      openInBrowser: "浏览器打开", copyLabel: "复制", scanOpen: "扫码打开", qrTitle: "扫码打开", qrHint: "用手机扫码打开该文件", linkLoading: "正在获取链接…", linkFailed: "链接获取失败",
       connectionOk: "已连接", connectionLost: "连接异常", sortName: "名称", sortSize: "大小", sortTime: "时间",
       path: "路径", itemsCount: "共 {n} 项", selectHint: "右键或点 ⋯ 打开操作菜单",
       selectHintTouch: "点 ⋯ 打开操作菜单", detailEmpty: "选择一个文件,在这里查看详情",
@@ -142,6 +143,7 @@
       invalid: "Invalid request", internal: "Server error", unauthorized: "Sign-in required",
       chunked: "This object is stored as chunks, so an external URL would return the manifest; download it here instead",
       publicLink: "Public link", presignLink: "Presigned link", linkUnavailable: "CDN / presign not configured",
+      openInBrowser: "Open in browser", copyLabel: "Copy", scanOpen: "Scan to open", qrTitle: "Scan to open", qrHint: "Scan with your phone to open this file", linkLoading: "Fetching link…", linkFailed: "Could not get link",
       connectionOk: "Connected", connectionLost: "Connection problem", sortName: "Name", sortSize: "Size", sortTime: "Time",
       path: "Path", itemsCount: "{n} items", selectHint: "Right-click or press ⋯ for actions",
       selectHintTouch: "Tap ⋯ for actions", detailEmpty: "Select a file to see its details here",
@@ -190,6 +192,9 @@
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>',
     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+    external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M20 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/><path d="M10 11v5M14 11v5"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
@@ -460,6 +465,8 @@
     utif: { src: "/lib/UTIF.js", global: "UTIF", deps: ["pako"] },
     agpsd: { src: "/lib/ag-psd.bundle.js", global: "agPsd" },
     heic: { src: "/lib/heic2any.min.js", global: "heic2any" },
+    // 详情侧栏「扫码打开」才用;约 56 KB,不占首屏。
+    qrcode: { src: "/lib/qrcode.js", global: "qrcode" },
     // 只在 Markdown 里真有 ```mermaid 时才加载。mermaid 约 5 MB,DOMPurify 是它的第二道净化。
     dompurify: { src: "/lib/purify.min.js", global: "DOMPurify" },
     mermaid: { src: "/lib/mermaid.min.js", global: "mermaid" },
@@ -1001,8 +1008,22 @@
           <div class="kv"><span class="k">{{ tt.modified }}</span><span class="v">{{ fmtTime(selected.mtime) || '—' }}</span></div>
           <div class="kv"><span class="k">{{ tt.path }}</span><span class="v mono">{{ selected.path }}</span></div>
           <div class="kv" v-if="selected.contentType"><span class="k">Content-Type</span><span class="v mono">{{ selected.contentType }}</span></div>
-          <div class="link-row" v-if="!selected.dir && canLink" @click="copyLink(selected)">
-            <span v-html="icons.link"></span><span class="txt">{{ tt.publicLink }}</span>
+          <div class="url-box" v-if="!selected.dir && canLink">
+            <input class="url-text" name="sail-detail-url" readonly spellcheck="false"
+                   :value="detailLinkReady ? detailLink.url : ''"
+                   :placeholder="detailLinkNote" :title="detailLinkReady ? detailLink.url : detailLinkNote"
+                   @focus="$event.target.select()" />
+            <div class="url-actions">
+              <button class="url-act" :disabled="!detailLinkReady" @click="openDetailLink">
+                <span v-html="icons.external"></span><span>{{ tt.openInBrowser }}</span>
+              </button>
+              <button class="url-act" :disabled="!detailLinkReady" @click="copyDetailLink">
+                <span v-html="detailCopied ? icons.check : icons.copy"></span><span>{{ tt.copyLabel }}</span>
+              </button>
+              <button class="url-act" :disabled="!detailLinkReady" @click="openQR">
+                <span v-html="icons.qr"></span><span>{{ tt.scanOpen }}</span>
+              </button>
+            </div>
           </div>
           <div class="side-note" v-else-if="!selected.dir">{{ coarse ? tt.selectHintTouch : tt.selectHint }}</div>
         </div>
@@ -1105,6 +1126,17 @@
         <button class="btn" @click="closeDialog">{{ tt.cancel }}</button>
         <button class="btn primary" @click="confirmDialog">{{ tt.confirm }}</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 扫码打开:二维码在本地生成,不把链接发给第三方服务。 -->
+  <div v-if="qr" class="overlay" @click.self="closeQR">
+    <div class="dialog qr-dialog">
+      <h3>{{ tt.qrTitle }}</h3>
+      <canvas ref="qrCanvas" class="qr-canvas"></canvas>
+      <p class="qr-hint">{{ tt.qrHint }}</p>
+      <p class="qr-url">{{ qr.url }}</p>
+      <div class="actions"><button class="btn" @click="closeQR">{{ tt.close }}</button></div>
     </div>
   </div>
 
@@ -1495,7 +1527,26 @@
       const theme = ref(document.documentElement.dataset.theme || "light");
       const themeExplicit = ref(savedTheme === "light" || savedTheme === "dark");
 
+      // 详情侧栏外链:选中文件时取一次(CDN 公开链接优先,回退预签名)。
+      // 预签名会过期,所以记下 expiresAt,过期前自动重取。
+      const detailLink = ref(null);        // { url, mode, expiresAt }
+      const detailLinkLoading = ref(false);
+      const detailLinkError = ref("");     // "" | "unavailable" | "chunked"
+      const detailCopied = ref(false);
+      const qr = ref(null);                // { url }
+      const qrCanvas = ref(null);
+      let detailLinkToken = 0;             // 丢弃快速切换文件时的旧响应
+      let detailLinkTimer = 0;             // 预签名刷新定时器
+      let detailCopiedTimer = 0;
+
       const tt = computed(() => I18N[lang.value] || I18N.en);
+      const detailLinkReady = computed(() => !!(detailLink.value && detailLink.value.url));
+      const detailLinkNote = computed(() => {
+        if (detailLinkLoading.value) return tt.value.linkLoading;
+        if (detailLinkError.value === "chunked") return tt.value.chunked;
+        if (detailLinkError.value) return tt.value.linkFailed;
+        return "";
+      });
       const quotaInfo = () => (session.value && session.value.quota) || null;
 
       function markdownOpts(filePath) {
@@ -4109,6 +4160,137 @@
         }
       }
 
+      // ---- 详情侧栏外链 ----
+      function scheduleDetailLinkRefresh(it, expiresAt) {
+        if (!expiresAt) return;
+        // 提前一分钟换链,给扫码/复制留足余量;太短的 TTL 也不至于 1 秒一刷。
+        const delay = Math.max(5000, expiresAt - Date.now() - 60000);
+        detailLinkTimer = setTimeout(() => {
+          detailLinkTimer = 0;
+          if (selected.value && selected.value.path === it.path) refreshDetailLink(it);
+        }, delay);
+      }
+
+      async function refreshDetailLink(it) {
+        const token = ++detailLinkToken;
+        detailLink.value = null;
+        detailLinkLoading.value = false;
+        detailLinkError.value = "";
+        if (detailLinkTimer) { clearTimeout(detailLinkTimer); detailLinkTimer = 0; }
+        if (!it || it.dir) return;
+        if (!canLink.value) { detailLinkError.value = "unavailable"; return; }
+        const caps = (session.value && session.value.capabilities) || {};
+        const mode = caps.publicUrl ? "public" : "presign";
+        detailLinkLoading.value = true;
+        try {
+          const r = await API.url(it.path, mode);
+          if (token !== detailLinkToken) return;
+          detailLinkLoading.value = false;
+          detailLink.value = {
+            url: r.url,
+            mode: r.mode || mode,
+            expiresAt: r.expires ? Date.now() + r.expires * 1000 : 0,
+          };
+          scheduleDetailLinkRefresh(it, detailLink.value.expiresAt);
+        } catch (e) {
+          if (token !== detailLinkToken) return;
+          detailLinkLoading.value = false;
+          detailLinkError.value = e && e.code === "chunked" ? "chunked" : "unavailable";
+        }
+      }
+
+      function detailLinkFresh() {
+        const cur = detailLink.value;
+        return !!(cur && cur.url && (!cur.expiresAt || cur.expiresAt - Date.now() > 5000));
+      }
+
+      async function ensureFreshLink() {
+        if (detailLinkFresh()) return detailLink.value.url;
+        await refreshDetailLink(selected.value);
+        return detailLinkFresh() ? detailLink.value.url : "";
+      }
+
+      // 打开动作尽量同步:异步等待后再 window.open 会被浏览器当成非用户手势而拦截。
+      function openDetailLink() {
+        if (detailLinkFresh()) {
+          window.open(detailLink.value.url, "_blank", "noopener");
+          return;
+        }
+        ensureFreshLink().then((url) => { if (url) window.open(url, "_blank", "noopener"); });
+      }
+
+      async function copyDetailLink() {
+        const url = await ensureFreshLink();
+        if (!url) return;
+        try {
+          await copyText(url);
+          detailCopied.value = true;
+          if (detailCopiedTimer) clearTimeout(detailCopiedTimer);
+          detailCopiedTimer = setTimeout(() => { detailCopied.value = false; detailCopiedTimer = 0; }, 1400);
+          toast(tt.value.copied, url, "ok");
+        } catch (e) {
+          toast(tt.value.copyFailed, errText(e), "err");
+        }
+      }
+
+      async function openQR() {
+        const url = await ensureFreshLink();
+        if (!url) return;
+        let lib;
+        try {
+          lib = await loadLib("qrcode");
+        } catch (e) {
+          toast(tt.value.loadFailed, errText(e), "err");
+          return;
+        }
+        qr.value = { url };
+        await nextTick();
+        drawQRCode(lib, url, qrCanvas.value);
+      }
+
+      function closeQR() {
+        qr.value = null;
+      }
+
+      // 二维码固定白底黑块:跟随深色主题反色会让部分扫码器识别失败。
+      function drawQRCode(lib, url, canvas) {
+        if (!canvas) return;
+        const code = lib(0, "M");
+        code.addData(url);
+        code.make();
+        const n = code.getModuleCount();
+        const cell = 6;
+        const margin = 4;
+        const size = (n + margin * 2) * cell;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+        canvas.style.width = size + "px";
+        canvas.style.height = size + "px";
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#000000";
+        for (let row = 0; row < n; row++) {
+          for (let col = 0; col < n; col++) {
+            if (code.isDark(row, col)) {
+              ctx.fillRect((col + margin) * cell, (row + margin) * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      watch(
+        () => (selected.value ? selected.value.path : ""),
+        () => {
+          detailCopied.value = false;
+          if (detailCopiedTimer) { clearTimeout(detailCopiedTimer); detailCopiedTimer = 0; }
+          refreshDetailLink(selected.value);
+        }
+      );
+
       async function copyLink(it) {
         const caps = (session.value && session.value.capabilities) || {};
         const modes = [];
@@ -5137,6 +5319,7 @@
         arcRows, arcCrumbs, arcTopCrumb, arcTopTitle, canArcUp, arcTruncated, pdfScalePct, pdfViewerURL, onPdfLoad, pdfThumbnails,
         drawerMode, crumbCompact, tiny, coarse, versionLabel, bucketLabel, rootLabel, currentLabel,
         fmtSize, fmtTime, iconFor, thumbClass, badgeOf, kindLabel, pathLabel,
+        detailLink, detailLinkReady, detailLinkNote, detailCopied, qr, qrCanvas,
         go, goUp, setListMode, reload, open, openPreview, select, isSelected, clearSelection, toggleSelect,
         switchSource, openSettings, closeSettings,
         editSettingsSource, newSettingsSource, testSettingsConnection, saveSettingsSource, deleteSettingsSource, setDefaultSettingsSource, toggleSettingsSource,
@@ -5145,6 +5328,7 @@
         onTouchStart, onTouchEnd, toggleTheme, startSidebarResize, startArchiveResize, startDetailResize, pptxGo, previewGo, decodedGo, resetModelCamera, downloadArchiveEntry,
         downloadCurrent, arcOpen, arcBack, arcGoUp, arcGoCrumb, backToArchive, pdfGo, pdfZoom, pdfFit, pdfSearch,
         downloadEntry, askMkdir, renameEntry, deleteEntry, deleteSelection, copyLink, openMenu, runMenu,
+        openDetailLink, copyDetailLink, openQR, closeQR,
         moveOne, openMove, closeMove, confirmMove, chooseMoveDest, toggleMoveNode, moveRows, moveLead, canConfirmMove,
         jobTitle, jobSummary, jobMeter, jobStateText, jobStateClass, xferClass, jobPct, canCancelJob, cancelJob, closeJobs,
         onItemDragStart, onItemDragEnd, onItemDragOver, onItemDragLeave, onItemDrop,
