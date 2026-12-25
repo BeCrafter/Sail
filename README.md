@@ -705,7 +705,8 @@ What you get in the browser:
 - **Preview**: images (zoom/pan), video, audio, PDF (built-in PDF.js viewer with page, zoom, find and thumbnail sidebar),
   CSV tables, Markdown (tables, task lists, callouts, Mermaid diagrams and sandboxed page embeds),
   sandboxed HTML (scripts run, relative assets resolve against the original folder, reading width by
-  default with an optional wide view, without gaining same-origin access to the app), syntax-highlighted source code
+  default with an optional wide view, without gaining same-origin access to the app; pages that declare
+  no encoding are previewed as UTF-8), syntax-highlighted source code
   and plain text; Office documents (DOCX/XLSX/XLSM/PPTX, with XLSX formula results; legacy
   .doc/.xls/.ppt prompt you to re-save), 3D models (GLB/GLTF/OBJ/STL), archives
   (ZIP/TAR/TAR.GZ/TGZ/GZ with a left directory pane and right-hand preview of supported entries; nested archives can be entered layer by layer), PSD, multi-page TIFF and HEIC/HEIF.

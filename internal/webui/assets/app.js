@@ -3661,6 +3661,15 @@
         try {
           const html = new TextDecoder("utf-8").decode(bytes);
           const doc = new DOMParser().parseFromString(html, "text/html");
+          // 页面没声明编码时,srcdoc 按 UTF-8 展示,避免中文乱码。
+          // 已经写了 charset 的页面保持原声明。
+          const declared = [...doc.querySelectorAll("meta")].some((m) =>
+            m.hasAttribute("charset") || /charset\s*=/i.test(m.getAttribute("content") || ""));
+          if (!declared && doc.head) {
+            const meta = doc.createElement("meta");
+            meta.setAttribute("charset", "utf-8");
+            doc.head.insertBefore(meta, doc.head.firstChild);
+          }
           const baseDir = archiveDirname(entry.name);
           const jobs = [];
           const attrs = "img[src],script[src],source[src],video[src],audio[src],track[src],iframe[src],embed[src],input[src],link[href],object[data]";

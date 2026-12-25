@@ -282,14 +282,20 @@ func (r *request) serveFile(w http.ResponseWriter, logical string, download, raw
 	}
 	// HTML 预览的滚动条在 iframe 自己的文档里,父页面样式够不到。只在
 	// 预览请求上注入一小段样式(不修改原文件,也不影响直接打开/下载)。
-	if raw && !download && strings.HasPrefix(ct, "text/html") &&
-		r.raw.URL.Query().Get("sail-preview") == "1" &&
-		fi.Size <= maxHTMLPreviewInject &&
-		r.raw.Header.Get("Range") == "" {
+	// 页面和响应都没有声明编码时,浏览器会按本地默认编码解码,中文
+	// UTF-8 页面就会乱码;这时预览默认按 UTF-8。
+	previewHTML := raw && !download && strings.HasPrefix(ct, "text/html") &&
+		r.raw.URL.Query().Get("sail-preview") == "1"
+	if previewHTML && fi.Size <= maxHTMLPreviewInject && r.raw.Header.Get("Range") == "" {
 		body, err := io.ReadAll(rc)
 		if err != nil {
 			fail(w, err)
 			return
+		}
+		if !contentTypeHasCharset(ct) && !htmlDeclaresCharset(body) {
+			body = injectHTMLPreviewCharset(body)
+			ct = withUTF8Charset(ct)
+			w.Header().Set("Content-Type", ct)
 		}
 		body = injectHTMLPreviewStyle(body, r.raw.URL.Query().Get("theme"))
 		w.Header().Set("Cache-Control", "no-cache")
@@ -302,7 +308,138 @@ func (r *request) serveFile(w http.ResponseWriter, logical string, download, raw
 		_, _ = w.Write(body)
 		return
 	}
+	// 超过注入上限的页面不改写正文,但仍可以在响应头上补默认编码。
+	// 浏览器只预扫描前 1024 字节里的编码声明,所以只窥探这一段。
+	if previewHTML && !contentTypeHasCharset(ct) && r.raw.Header.Get("Range") == "" {
+		head := make([]byte, 1024)
+		n, err := io.ReadFull(rc, head)
+		if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+			fail(w, err)
+			return
+		}
+		if !htmlDeclaresCharset(head[:n]) {
+			w.Header().Set("Content-Type", withUTF8Charset(ct))
+		}
+		if _, err := rc.Seek(0, io.SeekStart); err != nil {
+			fail(w, err)
+			return
+		}
+	}
 	http.ServeContent(w, r.raw, name, fi.ModTime, rc)
+}
+
+// contentTypeHasCharset 判断 Content-Type 是否已经带了 charset。
+func contentTypeHasCharset(ct string) bool {
+	_, params, err := mime.ParseMediaType(ct)
+	if err != nil {
+		return strings.Contains(strings.ToLower(ct), "charset=")
+	}
+	return params["charset"] != ""
+}
+
+// withUTF8Charset 在没有 charset 时补上 utf-8,已有的保持不变。
+func withUTF8Charset(ct string) string {
+	if ct == "" || contentTypeHasCharset(ct) {
+		return ct
+	}
+	mt, params, err := mime.ParseMediaType(ct)
+	if err != nil {
+		return ct + "; charset=utf-8"
+	}
+	if params == nil {
+		params = map[string]string{}
+	}
+	params["charset"] = "utf-8"
+	return mime.FormatMediaType(mt, params)
+}
+
+// htmlDeclaresCharset 判断文档是否已经声明编码:BOM、meta charset、
+// http-equiv Content-Type,或 XML 声明里的 encoding。有声明就不覆盖,
+// 避免把页面自己的 GBK 等编码改成 UTF-8。普通文本里的 encoding=
+// 不算声明。
+func htmlDeclaresCharset(data []byte) bool {
+	if len(data) >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF {
+		return true
+	}
+	if len(data) >= 2 && ((data[0] == 0xFE && data[1] == 0xFF) || (data[0] == 0xFF && data[1] == 0xFE)) {
+		return true
+	}
+	lower := bytes.ToLower(data)
+	if hasEncodingAttr(lower, []byte("charset")) {
+		return true
+	}
+	xml := bytes.Index(lower, []byte("<?xml"))
+	if xml < 0 {
+		return false
+	}
+	end := bytes.Index(lower[xml:], []byte("?>"))
+	if end < 0 {
+		end = len(lower) - xml
+	}
+	return hasEncodingAttr(lower[xml:xml+end], []byte("encoding"))
+}
+
+func hasEncodingAttr(lower, name []byte) bool {
+	for i := 0; ; {
+		j := bytes.Index(lower[i:], name)
+		if j < 0 {
+			return false
+		}
+		j += i
+		k := j + len(name)
+		for k < len(lower) && (lower[k] == ' ' || lower[k] == '\t' || lower[k] == '\n' || lower[k] == '\r') {
+			k++
+		}
+		if k < len(lower) && lower[k] == '=' {
+			return true
+		}
+		i = j + len(name)
+	}
+}
+
+const htmlPreviewCharsetMeta = `<meta charset="utf-8" id="sail-preview-charset">`
+
+// injectHTMLPreviewCharset 把 UTF-8 声明插到文档开头附近,保证落在
+// 浏览器预扫描的前 1024 字节内。优先放在 <head> 之后;没有及时出现的
+// head 就插到文档最前面。
+func injectHTMLPreviewCharset(data []byte) []byte {
+	meta := []byte(htmlPreviewCharsetMeta)
+	lower := bytes.ToLower(data)
+	if i := indexAfterHeadOpen(lower); i >= 0 && i <= 1024 {
+		out := make([]byte, 0, len(data)+len(meta))
+		out = append(out, data[:i]...)
+		out = append(out, meta...)
+		out = append(out, data[i:]...)
+		return out
+	}
+	out := make([]byte, 0, len(data)+len(meta))
+	out = append(out, meta...)
+	out = append(out, data...)
+	return out
+}
+
+func indexAfterHeadOpen(lower []byte) int {
+	for from := 0; from < len(lower); {
+		i := bytes.Index(lower[from:], []byte("<head"))
+		if i < 0 {
+			return -1
+		}
+		i += from
+		next := i + len("<head")
+		if next < len(lower) {
+			c := lower[next]
+			if c != '>' && c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '/' {
+				from = next
+				continue
+			}
+		}
+		j := bytes.IndexByte(lower[i:], '>')
+		if j < 0 {
+			return -1
+		}
+		return i + j + 1
+	}
+	return -1
 }
 
 // injectHTMLPreviewStyle 把与应用一致的滚动条样式插到预览文档里。

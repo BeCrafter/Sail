@@ -256,6 +256,47 @@ func TestRawPathServesRelativeAssets(t *testing.T) {
 	}
 }
 
+// 预览时页面和响应都没声明编码,默认按 UTF-8,避免中文乱码。
+// 页面自己声明了编码、或只是直接打开/下载时,不改写。
+func TestHTMLPreviewDefaultsUndeclaredCharsetToUTF8(t *testing.T) {
+	g := newGateway(t, 0, "")
+	g.upload(t, "/plain.html", `<html><head><title>中文页</title></head><body>你好</body></html>`, "text/html")
+	g.upload(t, "/gbk.html", `<html><head><meta charset="gbk"><title>中文页</title></head><body>你好</body></html>`, "text/html")
+	g.upload(t, "/header.html", `<html><head><title>中文页</title></head><body>你好</body></html>`, "text/html; charset=gbk")
+
+	resp, body := g.do(t, http.MethodGet, "/api/raw/plain.html?sail-preview=1", nil, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("预览失败: %d %s", resp.StatusCode, body)
+	}
+	if !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "charset=utf-8") {
+		t.Fatalf("未声明编码的预览应默认 utf-8,得到 %q", resp.Header.Get("Content-Type"))
+	}
+	if !strings.Contains(string(body), `charset="utf-8"`) || !strings.Contains(string(body), "你好") {
+		t.Fatalf("预览正文应带 UTF-8 声明并保留中文: %q", body)
+	}
+
+	resp, body = g.do(t, http.MethodGet, "/api/raw/plain.html", nil, nil)
+	if strings.Contains(string(body), "sail-preview-charset") || strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "charset=") {
+		t.Fatalf("非预览请求不应改编码: %q %q", resp.Header.Get("Content-Type"), body)
+	}
+
+	resp, body = g.do(t, http.MethodGet, "/api/raw/gbk.html?sail-preview=1", nil, nil)
+	if strings.Contains(string(body), "sail-preview-charset") {
+		t.Fatalf("页面已声明编码时不应再插入 UTF-8: %q", body)
+	}
+	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "charset=utf-8") {
+		t.Fatalf("页面已声明编码时不应把响应改成 utf-8: %q", resp.Header.Get("Content-Type"))
+	}
+
+	resp, body = g.do(t, http.MethodGet, "/api/raw/header.html?sail-preview=1", nil, nil)
+	if !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "charset=gbk") {
+		t.Fatalf("响应已声明的 charset 应保留: %q", resp.Header.Get("Content-Type"))
+	}
+	if strings.Contains(string(body), "sail-preview-charset") {
+		t.Fatalf("响应已声明编码时不应插入 UTF-8: %q", body)
+	}
+}
+
 func TestMkdirRenameDelete(t *testing.T) {
 	g := newGateway(t, 0, "")
 
