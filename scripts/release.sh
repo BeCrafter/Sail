@@ -2,8 +2,8 @@
 # sail 本地构建发布 —— 不走 CI,本地 go 交叉编译 4 平台 + npm 发布。
 # 版本号唯一来源仍是 git tag(只读,不创建/推送),或直接指定版本号。
 #
-# 发布前会:检查 npm registry/代理配置(强制走官方 registry 避免发到镜像),
-# 检测到未登录时交互式 npm login,登录成功后自动继续发布。
+# 发布前会:检查 npm registry/代理配置(强制走官方 registry 避免发到镜像)。
+# 本地未登录时交互式 npm login;CI 用 npm trusted publishing(OIDC),不走 token。
 #
 # 用法:
 #   ./scripts/release.sh 0.1.0            # 指定版本:编译+发布
@@ -62,7 +62,7 @@ ensure_npm_login() {
     return 0
   fi
   if [[ "${CI:-}" == "true" ]]; then
-    die "CI 环境 npm 未认证(whoami 失败):请确认 Secrets.NPM_TOKEN 已配置且 setup-node 用 NODE_AUTH_TOKEN 注入"
+    die "CI 环境不应走 npm whoami:发布认证由 trusted publishing(OIDC)在 npm publish 时完成"
   fi
   warn "未登录 npm(官方 registry $NPM_REGISTRY),即将启动交互式登录…"
   if ! npm login --registry="$NPM_REGISTRY"; then
@@ -122,7 +122,7 @@ node --check npm/main/bin/sail.js   || die "sail.js 语法错误"
 check_npm_env
 if ! $DRY_RUN; then
   if [[ "${CI:-}" == "true" ]]; then
-    info "CI 环境:跳过交互式登录(依赖 NODE_AUTH_TOKEN;token 无效时 npm publish 会显式报错)"
+    info "CI 环境:跳过交互式登录(npm publish 使用 GitHub OIDC trusted publishing)"
   else
     ensure_npm_login
   fi

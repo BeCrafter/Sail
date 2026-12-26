@@ -769,9 +769,9 @@ Some self-hosted S3-compatible services differ from standard AWS S3; the tool ad
 
 ## Release
 
-Releases go through GitHub Actions automation: pushing a tag like `vX.Y.Z` triggers cross-compilation + publish to npm, no local login needed.
+Releases go through GitHub Actions automation: pushing a tag like `vX.Y.Z` triggers cross-compilation + publish to npm. No local login and no npm token are required; publishing authenticates with npm trusted publishing (OIDC).
 
-1. Add `NPM_TOKEN` (npm automation token with `@becrafter` scope publish permission) in the repo's **Settings → Secrets and variables → Actions**.
+1. On npm, add the same Trusted Publisher to each of these 5 packages: `@becrafter/sail`, `@becrafter/sail-darwin-arm64`, `@becrafter/sail-darwin-x64`, `@becrafter/sail-linux-arm64`, and `@becrafter/sail-linux-x64`. Set organization/user to `BeCrafter`, repository to `Sail`, workflow filename to `release.yaml`, environment name to `npm-publish`, and allow `npm publish`. The repository also needs a GitHub Environment named `npm-publish`.
 2. Tag the current commit and push only that tag. The level defaults to `patch`; pass `minor` or `major` to bump those parts, or set `V` to an exact `X.Y.Z`:
    ```bash
    make tag                 # v0.1.9 -> v0.1.10

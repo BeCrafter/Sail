@@ -1,0 +1,60 @@
+name: release
+
+# 触发:推送 vX.Y.Z tag 自动发布;也支持 Actions 页面手动指定版本号触发。
+# 认证走 npm trusted publishing(OIDC),不需要 NPM_TOKEN。
+# npm 上每个包的 Trusted Publisher 必须与这里一致:
+#   仓库 BeCrafter/Sail,workflow 文件名 release.yaml,环境 npm-publish,并允许 npm publish。
+# 文件名必须是 release.yaml:npm 按文件名校验,已创建的 trusted publisher 不能改名。
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '发布版本号 (X.Y.Z,不带 v 前缀)'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Ensure npm supports trusted publishing
+        run: |
+          node -v
+          npm -v
+          npm install -g npm@latest
+          ver="$(npm -v)"
+          echo "npm $ver"
+          IFS=. read -r major minor patch <<< "$ver"
+          if (( major < 11 || (major == 11 && minor < 5) || (major == 11 && minor == 5 && patch < 1) )); then
+            echo "npm $ver 低于 trusted publishing 要求的 11.5.1" >&2
+            exit 1
+          fi
+
+      - name: Build & publish
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VER="$INPUT_VERSION"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          ./scripts/release.sh "$VER"

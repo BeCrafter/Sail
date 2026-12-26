@@ -690,9 +690,9 @@ sail serve web --profile prod --prefix shared
 
 ## 发布
 
-发布走 GitHub Actions 自动化:推送形如 `vX.Y.Z` 的 tag 即触发交叉编译 + 发布到 npm,无需本地登录。
+发布走 GitHub Actions 自动化:推送形如 `vX.Y.Z` 的 tag 即触发交叉编译 + 发布到 npm,无需本地登录,也不需要配置 npm token。认证使用 npm trusted publishing(OIDC)。
 
-1. 在仓库 **Settings → Secrets and variables → Actions** 添加 `NPM_TOKEN`(npm automation token,需有 `@becrafter` scope 发布权)。
+1. 在 npm 上为下面 5 个包分别配置 Trusted Publisher:`@becrafter/sail`、`@becrafter/sail-darwin-arm64`、`@becrafter/sail-darwin-x64`、`@becrafter/sail-linux-arm64`、`@becrafter/sail-linux-x64`。组织/用户填 `BeCrafter`,仓库填 `Sail`,workflow 文件名填 `release.yaml`,环境名填 `npm-publish`,并允许 `npm publish`。仓库里需要有同名的 GitHub Environment `npm-publish`。
 2. 给当前提交打 tag 并只推送这个 tag。默认升补丁号,`minor`、`major` 分别升小版本和大版本,也可以用 `V` 指定 `X.Y.Z`:
    ```bash
    make tag                 # v0.1.9 -> v0.1.10
